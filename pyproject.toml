@@ -1,0 +1,17 @@
+[project]
+name = "buck2-poc"
+version = "0"
+requires-python = ">=3.14"
+
+[dependency-groups]
+dev = ["pytest", "shellcheck-py"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+python_files = ["*_test.py"]
+python_classes = ["Describe*", "When*", "Test*"]
+python_functions = ["it_*", "test_*"]
+testpaths = ["."]
+norecursedirs = ["buck-out", "trash", ".venv"]

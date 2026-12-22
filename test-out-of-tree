@@ -1,0 +1,45 @@
+#!/bin/bash
+# Edit out-of-tree/release.txt in various ways, and check which rules rerun.
+set -euo pipefail
+
+cd "$(dirname "$0")/workspace"
+release=../out-of-tree/release.txt
+tmp="$(mktemp -d)"
+cp -p "$release" "$tmp/original"
+trap 'cp -p "$tmp/original" "$release"; rm -r "$tmp"' EXIT
+
+# usage: expect DESCRIPTION [RULE...] -- the rules that should run, sorted
+step=0
+expect() {
+  local description="$1" log="$tmp/$((++step)).json-lines" actual
+  shift
+  bin/buck2 build //upstream: --event-log "$log" 2>"$tmp/stderr" || {
+    cat "$tmp/stderr" >&2
+    exit 1
+  }
+  actual="$(
+    bin/buck2 log what-ran "$log" 2>/dev/null |
+      sed -nE 's/^build\troot\/\/[^:]*:([^ ]+) .*/\1/p' |
+      sort |
+      xargs
+  )"
+  if [[ "$actual" != "$*" ]]; then
+    echo >&2 "FAIL: $description: expected [$*], ran [$actual]"
+    exit 1
+  fi
+  echo "ok: $description: ran [$actual]"
+}
+
+# A never-seen version, so that no earlier build has these outputs.
+version="$(date +%s.%N)"
+printf 'VERSION=%s\nBUILD_DATE=1\n' "$version" >"$release"
+expect 'new version' banner.txt now.txt release.txt version.txt
+expect 'no edit' now.txt release.txt
+touch "$release"
+expect 'touched' now.txt release.txt
+printf 'VERSION=%s\nBUILD_DATE=2\n' "$version" >"$release"
+expect 'only the date changed' now.txt release.txt version.txt
+printf 'VERSION=%s.1\nBUILD_DATE=2\n' "$version" >"$release"
+expect 'version changed' banner.txt now.txt release.txt version.txt
+grep -qx "app v$version.1" "$(bin/buck2 build //upstream:banner.txt --show-full-simple-output 2>/dev/null)"
+echo 'ok: banner.txt has the new version'

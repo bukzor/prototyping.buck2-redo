@@ -1,0 +1,23 @@
+# ../out-of-tree is outside the project root, where buck2 cannot see changes.
+# Depending on now.txt copies it afresh every build; everything else depends on
+# the copy, and so reruns only when the content it uses changes.
+#
+# repo_relative_root runs the command from the project root, so ../ works.
+genrule(
+    name = "release.txt",
+    out = "release.txt",
+    repo_relative_root = True,
+    cmd = "cat $(location //:now.txt) >/dev/null; cat ../out-of-tree/release.txt > $OUT",
+)
+
+genrule(
+    name = "version.txt",
+    out = "version.txt",
+    cmd = "sed -n 's/^VERSION=//p' $(location :release.txt) > $OUT",
+)
+
+genrule(
+    name = "banner.txt",
+    out = "banner.txt",
+    cmd = "sed 's/^/app v/' $(location :version.txt) > $OUT",
+)

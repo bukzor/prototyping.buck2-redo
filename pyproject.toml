@@ -4,14 +4,15 @@ version = "0"
 requires-python = ">=3.14"
 
 [dependency-groups]
-dev = ["pytest", "shellcheck-py"]
+dev = ["pytest", "pytest-xdist", "shellcheck-py"]
 
 [tool.uv]
 package = false
 
 [tool.pytest.ini_options]
-python_files = ["*_test.py"]
+# Not $TMPDIR: buck2 cannot include a config file whose path contains "=".
+addopts = "--numprocesses=4 --basetemp=.pytest_tmp"
+pythonpath = ["."]
 python_classes = ["Describe*", "When*", "Test*"]
 python_functions = ["it_*", "test_*"]
-testpaths = ["."]
-norecursedirs = ["buck-out", "trash", ".venv"]
+testpaths = ["rebuilds_test.py"]

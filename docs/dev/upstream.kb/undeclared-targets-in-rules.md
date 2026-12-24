@@ -15,4 +15,13 @@ of `dynattrs` attribute that reads labels from a built file.
 This is the objection in `../upstream.md` exactly. Ask before offering code,
 perhaps with an allowlist that is empty by default.
 
+## Paused 2026-12-24
+
+The code is on branch `wip-undeclared-targets-in-rules` in `trash/buck2-bxl-rules`, on bukzor's machine
+only. Nobody has reviewed it, and its author stopped before reporting results.
+It adds a new kind of `dynattrs`, not a BXL context. The guide story as an ordinary
+target, with tests, is in `trash/bxl-rules-demo/`. Left: finish the tests, answer
+what happens with cycles, deleted targets, visibility and platforms, and draft the
+question for the maintainers.
+
 [bxl-deps]: ../../../poc/bxl-deps/README.md

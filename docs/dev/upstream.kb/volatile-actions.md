@@ -8,6 +8,16 @@ The action reruns on every command, like `redo-always`. If its output is
 unchanged, nothing after it should rerun.
 
 It would replace the clock that the wrappers of [external-deps][external-deps] and
+## Paused 2026-12-24
+
+The code is on branch `wip-volatile-actions` in `trash/buck2-volatile`, on bukzor's machine
+only. Nobody has reviewed it, and its author stopped before reporting results.
+It has the flag, a new `volatile.rs`, and buck2-style tests. The ports of
+`external-deps` and `blocking-deps` are in `trash/volatile-pocs/`, and the test
+harness in `trash/volatile-e2e/`. Left: finish measuring its cost, say how it fits
+remote execution and whether it applies to upstream `main`, draft the comment for
+#573.
+
 [blocking-deps][blocking-deps] pass in, and the action in [host-facts][host-facts]
 that rewrites its own input. It does not find dependencies.
 

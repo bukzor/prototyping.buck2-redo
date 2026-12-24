@@ -1,0 +1,8 @@
+load("//:redo.bzl", "redo")
+
+# Nothing here mentions //ship: only the page does.
+redo(
+    name = "guide.md",
+    script = "render",
+    srcs = ["guide.md.in"],
+)

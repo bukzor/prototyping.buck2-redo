@@ -1,0 +1,22 @@
+#!/bin/bash
+# Run buck2, with what each redo() rule was found to use last time as config
+# `redo.LABEL`. bin/redo writes those records.
+set -euo pipefail
+
+buck2="$(mise which buck2)"
+records=buck-out/redo-records
+config="$PWD/buck-out/redo-records.buckconfig"
+case "${1:-}" in
+  build | run | test | install | targets | ctargets | cquery | uquery | aquery | bxl)
+    # A nested build must see the same config as the outer one, so leave it alone.
+    if [[ -z "${BUCK2_DAEMON_UUID:-}" ]]; then
+      mkdir -p "$records"
+      {
+        echo '[redo]'
+        find "$records" -type f -print0 | sort -z | xargs -r0 cat
+      } > "$config"
+    fi
+    exec "$buck2" "$1" --config-file "$config" "${@:2}"
+    ;;
+  *) exec "$buck2" "$@" ;;
+esac

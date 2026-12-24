@@ -1,0 +1,41 @@
+#!/bin/bash
+# Usage: redo OUT RECORD COMMAND [ARG...]
+#
+# Write the command's stdout to OUT, unless nothing it used has changed since
+# last time. RECORD lists what it used: the declared inputs, then each target it
+# passed to buck2-redo-ifchange. Those targets also go to buck-out/redo-records, for
+# bin/buck2 to declare as dependencies in the next build.
+set -euo pipefail
+
+out="$1" record="$2"
+shift 2
+
+declared_inputs() {
+  sha256sum < "$REDO_INPUTS"
+}
+
+unchanged() {
+  [[ -e "$out" && -e "$record" ]] || return 1
+  [[ "$(sed -n 1p "$record")" == "$(declared_inputs)" ]] || return 1
+  local targets
+  mapfile -t targets < <(sed '1d; s/^[^ ]* //' "$record" | sort -u)
+  [[ "${#targets[@]}" -gt 0 ]] || return 0
+  : > "$record.now"
+  REDO_RECORD="$record.now" bin/buck2-redo-ifchange "${targets[@]}" > /dev/null || return 1
+  cmp -s <(sed 1d "$record" | sort -u) <(sort -u "$record.now")
+}
+
+if ! unchanged; then
+  rm -f "$record"
+  declared_inputs > "$record.new"
+  REDO_RECORD="$record.new" "$@" > "$out.new"
+  mv "$out.new" "$out"
+  mv "$record.new" "$record"
+fi
+
+# Even if unchanged: someone may have deleted it.
+{
+  printf '%s =' "$REDO_TARGET"
+  sed '1d; s/^[^ ]*//' "$record" | sort -u | tr -d '\n'
+  echo
+} > "buck-out/redo-records/${REDO_TARGET//\//,}"

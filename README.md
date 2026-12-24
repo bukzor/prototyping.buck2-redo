@@ -13,6 +13,8 @@ README, buck2 project, and tests or a demo script.
   declared dependencies? Yes, but deleting one of them breaks the build.
 - [`bxl-deps`][bxl-deps]: can a BXL script build whatever a page turns out to
   include? Yes, with nothing listed, but no target can depend on the page.
+- [`patched-buck2`][patched-buck2]: could a small patch let buck2 itself track
+  what an action finds it needs? Yes, but not one to send upstream.
 - [`host-facts`][host-facts]: can buck2 alone, with no wrapper, keep facts about
   the host current? Yes, with an action that rewrites its own input.
 
@@ -28,5 +30,6 @@ mise exec -- uv run pytest
 [dynamic-deps]: poc/dynamic-deps/README.md
 [recorded-deps]: poc/recorded-deps/README.md
 [bxl-deps]: poc/bxl-deps/README.md
+[patched-buck2]: poc/patched-buck2/README.md
 [host-facts]: poc/host-facts/README.md
 [mise]: https://mise.jdx.dev/

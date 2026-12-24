@@ -5,3 +5,6 @@
 - `project.py` -- shared test harness. Test with `mise exec -- uv run pytest`,
   from here.
 - `docs/dev/` -- the detail. `ls` it before designing or adding a POC.
+- `docs/dev/upstream.kb/` -- candidate changes to buck2 itself. Read
+  `docs/dev/upstream.md` before working on one, or posting anything about one.
+- `trash/` -- gitignored scratch. Move anything worth keeping into `docs/dev/`.

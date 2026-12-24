@@ -1,0 +1,39 @@
+# Changing buck2 itself
+
+The aim is an extension that supports redo-style builds and is "small and
+agreeable enough to (perhaps) send upstream". `upstream.kb/` has the candidates.
+
+> [!@bukzor] 2026-12-24, sensatim: agents may make GitHub forks and draft pull
+> requests. bukzor reviews and thoroughly understands each one before it goes to
+> anyone else.
+
+> [!DRAFT] 2026-12-24: open drafts inside `bukzor/buck2`, against its own
+> `main`. Buck2's maintainers can see a draft opened on their repo.
+
+## What the maintainers protect
+
+Working out which targets a change affects must stay fast, so targets must not
+have dependencies that a query cannot see.
+
+- [Their docs][anon] give this as the reason dynamic dependencies are limited.
+- [#710][710], generating targets from build output, was closed as "very much
+  against the direction we are headed internally".
+- [#55][55] calls the dynamic features "deliberately restricted", but grants that
+  the gap "might be exactly what stops integrating with" Nix or Cargo.
+- [#1287][1287], loading any file as TOML, raised the same worry. An allowlist in
+  buckconfig, empty by default, answered it. It is still open.
+
+Finding dependencies during a build conflicts with this by nature. The options are
+to stay in BXL, whose actions belong to no target, or to declare the candidates,
+as [dynamic-deps][dynamic-deps] does.
+
+## Sending a change
+
+Meta requires a signed contributor agreement. Merged pull requests show as closed
+on GitHub, with a `Merged` label.
+
+[anon]: https://buck2.build/docs/rule_authors/anon_targets/
+[710]: https://github.com/meta/buck2/issues/710
+[55]: https://github.com/meta/buck2/issues/55
+[1287]: https://github.com/meta/buck2/pull/1287
+[dynamic-deps]: ../../poc/dynamic-deps/README.md

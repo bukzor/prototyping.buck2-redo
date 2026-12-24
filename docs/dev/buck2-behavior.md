@@ -7,6 +7,8 @@ files outside the project is in the [external-deps README][external-deps].
 
 - An action reruns only when its declared inputs change. There is no
   `redo-always`.
+- An action cannot gain inputs once it has started: buck2 builds them all first,
+  and gives the running action no way to ask for more.
 - An action whose output comes out the same stops the rebuild there.
 - Changing a `-c` value does not restart the daemon.
 - A new daemon reruns everything.

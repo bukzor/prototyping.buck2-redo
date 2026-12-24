@@ -1,0 +1,14 @@
+type: object
+required: [status]
+additionalProperties: false
+properties:
+  status:
+    enum:
+      - idea         # nothing built
+      - prototyping  # code exists, not ready to show
+      - drafted      # ready for bukzor's review
+      - sent         # visible to buck2's maintainers
+      - declined     # not worth proposing, or refused
+  draft:
+    description: The draft pull request in bukzor's fork.
+    type: string

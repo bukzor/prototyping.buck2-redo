@@ -19,6 +19,10 @@ The hard part is stopping at unchanged output. DICE, buck2's incremental engine,
 has a "transient" flag for results that must not be reused, but it seems to spread
 to whatever depends on them (`dice/dice/src/deps/graph.rs`; read, not tested).
 
+It can run remotely, but would then observe the worker, not this machine. Facts
+about the host also need `local_only = True`. Actions after it can be remote and
+cached as usual.
+
 [external-deps]: ../../../poc/external-deps/README.md
 [blocking-deps]: ../../../poc/blocking-deps/README.md
 [host-facts]: ../../../poc/host-facts/README.md

@@ -27,6 +27,21 @@ Finding dependencies during a build conflicts with this by nature. The options a
 to stay in BXL, whose actions belong to no target, or to declare the candidates,
 as [dynamic-deps][dynamic-deps] does.
 
+## Remote execution
+
+> [!@bukzor] 2026-12-24, sensatim: how well a change fits remote execution breaks
+> ties between candidates.
+
+A remote worker gets the inputs declared before the action starts, and has no
+buck2 daemon to ask for more. So it matters when dependencies are found:
+
+- **Between actions**, as in BXL and `dynamic_actions`: fits. Every action has its
+  full inputs, and so a sound cache key. buck2 downloads the file that names them.
+- **Inside an action**, with a nested `buck2 build`: does not fit. The action must
+  be `local_only`, though what it builds may still run remotely.
+
+This is from reading the source. No POC has run against a remote backend.
+
 ## Sending a change
 
 Meta requires a signed contributor agreement. Merged pull requests show as closed

@@ -1,0 +1,8 @@
+load("//:pages.bzl", "pages")
+
+pages(
+    name = "pages",
+    srcs = glob(["**/*.in"]),
+    visibility = ["PUBLIC"],
+    deps = ["//ship:deploy.txt", "//ship:pages", "//ship:rollback.txt"],
+)

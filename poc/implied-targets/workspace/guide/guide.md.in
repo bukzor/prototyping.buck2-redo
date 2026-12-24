@@ -1,0 +1,4 @@
+{{include intro.md}}
+To deploy, run:
+{{include //ship:deploy.txt}}
+{{include //ship:pages[support.md]}}

@@ -1,0 +1,15 @@
+load("//:pages.bzl", "pages")
+
+pages(
+    name = "pages",
+    srcs = glob(["**/*.in"]),
+    visibility = ["PUBLIC"],
+)
+
+[genrule(
+    name = command + ".txt",
+    srcs = ["ship"],
+    out = command + ".txt",
+    cmd = "$SRCDIR/ship {} --help > $OUT".format(command),
+    visibility = ["PUBLIC"],
+) for command in ["deploy", "rollback"]]

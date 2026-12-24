@@ -1,0 +1,6 @@
+# An ordinary target that uses one of the guide's pages.
+genrule(
+    name = "index.html",
+    out = "index.html",
+    cmd = "sed 's/^/<p>/' $(location //guide:pages[guide.md]) > $OUT",
+)

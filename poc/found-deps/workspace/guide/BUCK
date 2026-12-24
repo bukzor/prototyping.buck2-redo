@@ -1,0 +1,8 @@
+load("//:page.bzl", "page")
+
+page(
+    name = "guide.md",
+    src = "guide.md.in",
+    visibility = ["PUBLIC"],
+    within_view = ["//ship/..."],
+)

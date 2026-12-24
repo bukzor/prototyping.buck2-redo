@@ -1,0 +1,6 @@
+# An ordinary target, which depends on the guide in the ordinary way.
+genrule(
+    name = "index.html",
+    out = "index.html",
+    cmd = "sed 's/^/<p>/' $(location //guide:guide.md) > $OUT",
+)

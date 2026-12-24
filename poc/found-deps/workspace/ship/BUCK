@@ -1,0 +1,16 @@
+[genrule(
+    name = command + ".txt",
+    srcs = ["ship"],
+    out = command + ".txt",
+    cmd = "$SRCDIR/ship {} --help > $OUT".format(command),
+    visibility = ["PUBLIC"],
+) for command in ["deploy", "rollback"]]
+
+# A page that includes the help of every command.
+genrule(
+    name = "all.in",
+    srcs = ["ship"],
+    out = "all.in",
+    cmd = "$SRCDIR/ship commands | sed 's#.*#{{include //ship:&.txt}}#' > $OUT",
+    visibility = ["PUBLIC"],
+)

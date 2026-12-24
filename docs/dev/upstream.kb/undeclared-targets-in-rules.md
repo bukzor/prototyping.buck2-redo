@@ -1,27 +1,23 @@
 ---
-status: prototyping
+status: drafted
 ---
 
 # Let a rule look up targets it finds while building
 
-A rule could then do what [bxl-deps][bxl-deps] does, and ordinary targets could
-depend on the result. That is the one thing BXL lacks for redo-style builds.
+Ordinary targets could then depend on what [bxl-deps][bxl-deps] can already build.
+[found-deps][found-deps] is a working prototype: a new `dynattrs.dep()`, bounded by
+the target's `within_view`. It is the only candidate that gives ordinary targets
+real discovery and fits remote execution.
 
-A rule can already call `bxl.dynamic_actions`, but its function is given `actions`
-where a BXL script's is given `bxl_ctx`. `execute_lambda` in
-`app/buck2_dynamic_actions/src/deferred.rs` chooses. The other route is a new kind
-of `dynattrs` attribute that reads labels from a built file.
+The next step is a question, not code: [the draft][question]. It meets the objection
+in `../upstream.md` head on. The bound is the answer to it: the maintainers'
+[change detector][btd] already treats patterns in `ci_deps` as dependencies. The
+prototype's author put its chances at 1 in 10.
 
-This is the objection in `../upstream.md` exactly. Ask before offering code,
-perhaps with an allowlist that is empty by default.
-
-## Paused 2026-12-24
-
-The code is on branch `wip-undeclared-targets-in-rules` in `trash/buck2-bxl-rules`, on bukzor's machine
-only. Nobody has reviewed it, and its author stopped before reporting results.
-It adds a new kind of `dynattrs`, not a BXL context. The guide story as an ordinary
-target, with tests, is in `trash/bxl-rules-demo/`. Left: finish the tests, answer
-what happens with cycles, deleted targets, visibility and platforms, and draft the
-question for the maintainers.
+Giving rules BXL's own context instead was rejected: it is built from a BXL key,
+and would expose far more.
 
 [bxl-deps]: ../../../poc/bxl-deps/README.md
+[found-deps]: ../../../poc/found-deps/README.md
+[question]: ../../../poc/found-deps/question.md
+[btd]: https://github.com/facebookincubator/buck2-change-detector

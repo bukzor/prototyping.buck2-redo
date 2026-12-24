@@ -1,0 +1,620 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index cf32567824..a50ebe1d71 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2093,6 +2093,7 @@ dependencies = [
+  "buck2_artifact",
+  "buck2_build_api",
+  "buck2_build_signals",
++ "buck2_common",
+  "buck2_core",
+  "buck2_data",
+  "buck2_error",
+@@ -2100,6 +2101,7 @@ dependencies = [
+  "buck2_execute",
+  "buck2_hash",
+  "buck2_interpreter",
++ "buck2_node",
+  "buck2_util",
+  "derive_more 2.1.1",
+  "dice",
+diff --git a/app/buck2_bxl/src/bxl/starlark_defs/context/dynamic.rs b/app/buck2_bxl/src/bxl/starlark_defs/context/dynamic.rs
+index 8acbcfe063..99056b89bc 100644
+--- a/app/buck2_bxl/src/bxl/starlark_defs/context/dynamic.rs
++++ b/app/buck2_bxl/src/bxl/starlark_defs/context/dynamic.rs
+@@ -14,8 +14,6 @@ use std::sync::LazyLock;
+ use buck2_artifact::artifact::artifact_type::Artifact;
+ use buck2_build_api::actions::artifact::get_artifact_fs::GetArtifactFs;
+ use buck2_build_api::analysis::registry::RecordedAnalysisValues;
+-use buck2_build_api::dynamic_value::DynamicValue;
+-use buck2_build_api::interpreter::rule_defs::provider::collection::FrozenProviderCollectionValue;
+ use buck2_common::events::HasEvents;
+ use buck2_common::scope::scope_and_collect_with_dice;
+ use buck2_core::deferred::base_deferred_key::BaseDeferredKeyBxl;
+@@ -28,6 +26,7 @@ use buck2_dynamic_actions::deferred::DynamicLambdaCtxDataSpec;
+ use buck2_dynamic_actions::deferred::InputArtifactsMaterialized;
+ use buck2_dynamic_actions::deferred::dynamic_lambda_ctx_data;
+ use buck2_dynamic_actions::deferred::invoke_dynamic_output_lambda;
++use buck2_dynamic_actions::deps::ResolvedDynamicValues;
+ use buck2_dynamic_actions::dynamic_actions_callable::DynamicActionsCallableView;
+ use buck2_dynamic_actions::dynamic_actions_callable::DynamicActionsCallbackParam;
+ use buck2_dynamic_actions::dynamic_actions_callable::DynamicActionsCallbackParamSpec;
+@@ -40,7 +39,6 @@ use buck2_execute::artifact_value::ArtifactValue;
+ use buck2_execute::digest_config::DigestConfig;
+ use buck2_execute::digest_config::HasDigestConfig;
+ use buck2_hash::BuckMutInsertionMap;
+-use buck2_hash::BuckMutMap;
+ use buck2_interpreter::dice::starlark_provider::StarlarkEvalKind;
+ use buck2_interpreter::factory::BuckStarlarkModule;
+ use buck2_interpreter::factory::StarlarkEvaluatorProvider;
+@@ -75,7 +73,7 @@ pub(crate) async fn eval_bxl_for_dynamic_output<'v>(
+     dice_ctx: &'v mut DiceComputations<'_>,
+     input_artifacts_materialized: InputArtifactsMaterialized,
+     ensured_artifacts: &'v BuckMutInsertionMap<&'v Artifact, &'v ArtifactValue>,
+-    resolved_dynamic_values: BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: ResolvedDynamicValues,
+     _digest_config: DigestConfig,
+     liveness: CancellationObserver,
+ ) -> buck2_error::Result<RecordedAnalysisValues> {
+@@ -160,7 +158,7 @@ struct BxlDynamicOutputEvaluator<'f> {
+     digest_config: DigestConfig,
+     input_artifacts_materialized: InputArtifactsMaterialized,
+     ensured_artifacts: &'f BuckMutInsertionMap<&'f Artifact, &'f ArtifactValue>,
+-    resolved_dynamic_values: BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: ResolvedDynamicValues,
+     artifact_fs: ArtifactFs,
+     print: EventDispatcherPrintHandler,
+ }
+diff --git a/app/buck2_dynamic_actions/BUCK b/app/buck2_dynamic_actions/BUCK
+index abaaff23b7..60e5cef207 100644
+--- a/app/buck2_dynamic_actions/BUCK
++++ b/app/buck2_dynamic_actions/BUCK
+@@ -14,6 +14,7 @@ rust_library(
+         "//buck2/app/buck2_artifact:buck2_artifact",
+         "//buck2/app/buck2_build_api:buck2_build_api",
+         "//buck2/app/buck2_build_signals:buck2_build_signals",
++        "//buck2/app/buck2_common:buck2_common",
+         "//buck2/app/buck2_core:buck2_core",
+         "//buck2/app/buck2_data:buck2_data",
+         "//buck2/app/buck2_error:buck2_error",
+@@ -21,6 +22,7 @@ rust_library(
+         "//buck2/app/buck2_execute:buck2_execute",
+         "//buck2/app/buck2_hash:buck2_hash",
+         "//buck2/app/buck2_interpreter:buck2_interpreter",
++        "//buck2/app/buck2_node:buck2_node",
+         "//buck2/app/buck2_util:buck2_util",
+         "//buck2/dice/dice:dice",
+         "//buck2/dice/dice_futures:dice_futures",
+diff --git a/app/buck2_dynamic_actions/Cargo.toml b/app/buck2_dynamic_actions/Cargo.toml
+index 7e6cdaad92..bae48957e8 100644
+--- a/app/buck2_dynamic_actions/Cargo.toml
++++ b/app/buck2_dynamic_actions/Cargo.toml
+@@ -13,6 +13,7 @@ async-trait.workspace = true
+ buck2_artifact.workspace = true
+ buck2_build_api.workspace = true
+ buck2_build_signals.workspace = true
++buck2_common.workspace = true
+ buck2_core.workspace = true
+ buck2_data.workspace = true
+ buck2_error.workspace = true
+@@ -20,6 +21,7 @@ buck2_events.workspace = true
+ buck2_execute.workspace = true
+ buck2_hash.workspace = true
+ buck2_interpreter.workspace = true
++buck2_node.workspace = true
+ buck2_util.workspace = true
+ derive_more.workspace = true
+ dice.workspace = true
+diff --git a/app/buck2_dynamic_actions/src/attrs.rs b/app/buck2_dynamic_actions/src/attrs.rs
+index b2094e472d..e0da676d07 100644
+--- a/app/buck2_dynamic_actions/src/attrs.rs
++++ b/app/buck2_dynamic_actions/src/attrs.rs
+@@ -15,6 +15,7 @@ use buck2_build_api::interpreter::rule_defs::artifact::starlark_artifact_like::S
+ use buck2_build_api::interpreter::rule_defs::artifact::starlark_artifact_value::StarlarkArtifactValue;
+ use buck2_build_api::interpreter::rule_defs::artifact::starlark_output_artifact::StarlarkOutputArtifact;
+ use buck2_build_api::interpreter::rule_defs::artifact::starlark_output_artifact::StarlarkOutputArtifactView;
++use buck2_build_api::interpreter::rule_defs::provider::dependency::Dependency;
+ use buck2_core::deferred::dynamic::DynamicLambdaResultsKey;
+ use buck2_error::buck2_error;
+ use buck2_error::internal_error;
+@@ -62,6 +63,9 @@ pub enum DynamicAttrType<'v> {
+     /// Take `DynamicValue`, provide `ResolvedDynamicValue`.
+     #[display("dynattrs.dynamic_value()")]
+     DynamicValue,
++    /// Take the label of a target, provide `Dependency`.
++    #[display("dynattrs.dep()")]
++    Dep,
+     /// Pass arbitrary starlark value.
+     #[display("dynattrs.value({})", _0)]
+     Value(TypeCompiled<'v>),
+@@ -88,6 +92,7 @@ pub enum DynamicAttrValue<'v> {
+     Output(ValueOf<'v, StarlarkOutputArtifactView<'v>>),
+     ArtifactValue(Artifact),
+     DynamicValue(DynamicValue),
++    Dep(String),
+     Value(Value<'v>),
+     List(MiniBoxSlice<DynamicAttrValue<'v>>),
+     Tuple(MiniBoxSlice<DynamicAttrValue<'v>>),
+@@ -120,6 +125,7 @@ impl<'v> Freeze<'v> for DynamicAttrValue<'v> {
+             }
+             DynamicAttrValue::ArtifactValue(a) => Ok(DynamicAttrValue::ArtifactValue(a)),
+             DynamicAttrValue::DynamicValue(d) => Ok(DynamicAttrValue::DynamicValue(d)),
++            DynamicAttrValue::Dep(d) => Ok(DynamicAttrValue::Dep(d)),
+             DynamicAttrValue::Value(v) => Ok(DynamicAttrValue::Value(Freeze::freeze(v, freezer)?)),
+             DynamicAttrValue::List(l) => Ok(DynamicAttrValue::List(l.freeze(freezer)?)),
+             DynamicAttrValue::Dict(d) => Ok(DynamicAttrValue::Dict(Freeze::freeze(d, freezer)?)),
+@@ -142,6 +148,7 @@ impl<'v> DynamicAttrValue<'v> {
+             DynamicAttrValue::Output(_)
+             | DynamicAttrValue::ArtifactValue(_)
+             | DynamicAttrValue::DynamicValue(_)
++            | DynamicAttrValue::Dep(_)
+             | DynamicAttrValue::Value(_) => {}
+             DynamicAttrValue::List(xs) => {
+                 for x in xs.iter() {
+@@ -176,6 +183,7 @@ impl<'v> DynamicAttrValue<'v> {
+             }
+             DynamicAttrValue::ArtifactValue(_)
+             | DynamicAttrValue::DynamicValue(_)
++            | DynamicAttrValue::Dep(_)
+             | DynamicAttrValue::Value(_) => Ok(()),
+             DynamicAttrValue::List(xs) | DynamicAttrValue::Tuple(xs) => {
+                 for x in xs.iter() {
+@@ -253,6 +261,16 @@ impl<'v> DynamicAttrValues<'v> {
+         });
+         dynamic_values.into_iter().collect()
+     }
++
++    pub fn deps(&self) -> BuckMutInsertionSet<String> {
++        let mut deps = BuckMutInsertionSet::new();
++        self.for_each_node(&mut |value| {
++            if let DynamicAttrValue::Dep(dep) = value {
++                deps.insert(dep.clone());
++            }
++        });
++        deps
++    }
+ }
+ 
+ impl<'v> DynamicAttrValues<'v> {
+@@ -269,6 +287,7 @@ impl<'v> DynamicAttrType<'v> {
+             DynamicAttrType::Output => StarlarkOutputArtifactView::starlark_type_repr(),
+             DynamicAttrType::ArtifactValue => StarlarkArtifactValue::starlark_type_repr(),
+             DynamicAttrType::DynamicValue => StarlarkResolvedDynamicValue::starlark_type_repr(),
++            DynamicAttrType::Dep => Dependency::starlark_type_repr(),
+             DynamicAttrType::Value(ty) => ty.as_ty().dupe(),
+             DynamicAttrType::List(item_ty) => Ty::list(item_ty.impl_param_ty()),
+             DynamicAttrType::Tuple(item_tys) => {
+@@ -288,6 +307,7 @@ impl<'v> DynamicAttrType<'v> {
+             DynamicAttrType::Output => StarlarkOutputArtifactView::starlark_type_repr(),
+             DynamicAttrType::ArtifactValue => StarlarkArtifactView::starlark_type_repr(),
+             DynamicAttrType::DynamicValue => StarlarkDynamicValue::starlark_type_repr(),
++            DynamicAttrType::Dep => Ty::string(),
+             DynamicAttrType::Value(ty) => ty.as_ty().dupe(),
+             DynamicAttrType::List(item_ty) => Ty::list(item_ty.callable_param_ty()),
+             DynamicAttrType::Tuple(item_tys) => {
+@@ -320,6 +340,9 @@ impl<'v> DynamicAttrType<'v> {
+                     dynamic_value.dynamic_value.dupe(),
+                 ))
+             }
++            DynamicAttrType::Dep => Ok(DynamicAttrValue::Dep(
++                <&str>::unpack_value_err(value)?.to_owned(),
++            )),
+             DynamicAttrType::Value(ty) => {
+                 if !ty.matches(value) {
+                     return Err(buck2_error!(
+diff --git a/app/buck2_dynamic_actions/src/attrs_starlark.rs b/app/buck2_dynamic_actions/src/attrs_starlark.rs
+index 8dcf8cd391..99eef702cd 100644
+--- a/app/buck2_dynamic_actions/src/attrs_starlark.rs
++++ b/app/buck2_dynamic_actions/src/attrs_starlark.rs
+@@ -92,6 +92,23 @@ fn struct_dynattrs(globals: &mut GlobalsBuilder) {
+         ))
+     }
+ 
++    /// Target that this dynamic action depends on, which may be one that it found while building.
++    /// Accepts the target's label as a string, such as a line read from an `artifact_value()`.
++    ///
++    /// The impl function receives a [`Dependency`](../Dependency/), in the configuration that
++    /// `attrs.dep()` would have given it. `visibility` is checked as usual.
++    ///
++    /// Queries do not see this dependency. To let tools account for it, the target that owns the
++    /// action must set `within_view`, and the dependency must match it or be in the same package.
++    fn dep<'v>(heap: Heap<'v>) -> starlark::Result<ValueOf<'v, StarlarkDynamicAttrType<'v>>> {
++        Ok(ValueOf::alloc(
++            heap,
++            StarlarkDynamicAttrType {
++                ty: DynamicAttrType::Dep,
++            },
++        ))
++    }
++
+     /// Plain value of a given type.
+     fn value<'v>(
+         #[starlark(require = pos)] ty: ValueOf<'v, TypeType>,
+diff --git a/app/buck2_dynamic_actions/src/bxl.rs b/app/buck2_dynamic_actions/src/bxl.rs
+index d84a7e6a1e..dfb19b0cc0 100644
+--- a/app/buck2_dynamic_actions/src/bxl.rs
++++ b/app/buck2_dynamic_actions/src/bxl.rs
+@@ -12,14 +12,11 @@ use std::pin::Pin;
+ 
+ use buck2_artifact::artifact::artifact_type::Artifact;
+ use buck2_build_api::analysis::registry::RecordedAnalysisValues;
+-use buck2_build_api::dynamic_value::DynamicValue;
+-use buck2_build_api::interpreter::rule_defs::provider::collection::FrozenProviderCollectionValue;
+ use buck2_core::deferred::base_deferred_key::BaseDeferredKeyBxl;
+ use buck2_core::deferred::dynamic::DynamicLambdaResultsKey;
+ use buck2_execute::artifact_value::ArtifactValue;
+ use buck2_execute::digest_config::DigestConfig;
+ use buck2_hash::BuckMutInsertionMap;
+-use buck2_hash::BuckMutMap;
+ use buck2_util::late_binding::LateBinding;
+ use dice::DiceComputations;
+ use dice_futures::cancellation::CancellationObserver;
+@@ -27,6 +24,7 @@ use futures::Future;
+ use starlark::values::OwnedFrozenRef;
+ 
+ use crate::deferred::InputArtifactsMaterialized;
++use crate::deps::ResolvedDynamicValues;
+ use crate::params::FrozenDynamicLambdaParams;
+ 
+ pub static EVAL_BXL_FOR_DYNAMIC_OUTPUT: LateBinding<
+@@ -37,7 +35,7 @@ pub static EVAL_BXL_FOR_DYNAMIC_OUTPUT: LateBinding<
+         &'v mut DiceComputations,
+         InputArtifactsMaterialized,
+         &'v BuckMutInsertionMap<&Artifact, &ArtifactValue>,
+-        BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++        ResolvedDynamicValues,
+         DigestConfig,
+         CancellationObserver,
+     ) -> Pin<
+@@ -52,7 +50,7 @@ pub async fn eval_bxl_for_dynamic_output<'v>(
+     dice_ctx: &'v mut DiceComputations<'_>,
+     input_artifacts_materialized: InputArtifactsMaterialized,
+     ensured_artifacts: &'v BuckMutInsertionMap<&Artifact, &ArtifactValue>,
+-    resolved_dynamic_values: BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: ResolvedDynamicValues,
+     digest_config: DigestConfig,
+     liveness: CancellationObserver,
+ ) -> buck2_error::Result<RecordedAnalysisValues> {
+diff --git a/app/buck2_dynamic_actions/src/deferred.rs b/app/buck2_dynamic_actions/src/deferred.rs
+index 87287e4791..56547a8cb6 100644
+--- a/app/buck2_dynamic_actions/src/deferred.rs
++++ b/app/buck2_dynamic_actions/src/deferred.rs
+@@ -35,6 +35,7 @@ use buck2_build_api::interpreter::rule_defs::context::AnalysisActions;
+ use buck2_build_api::interpreter::rule_defs::context::AnalysisContext;
+ use buck2_build_api::interpreter::rule_defs::provider::collection::FrozenProviderCollectionValue;
+ use buck2_build_api::interpreter::rule_defs::provider::collection::ProviderCollection;
++use buck2_build_api::interpreter::rule_defs::provider::dependency::Dependency;
+ use buck2_build_api::materialize::invocation_re_use_case;
+ use buck2_build_signals::env::WaitingCategory;
+ use buck2_build_signals::env::WaitingData;
+@@ -87,6 +88,8 @@ use starlark::values::tuple::AllocTuple;
+ use crate::attrs::DynamicAttrValue;
+ use crate::attrs::DynamicAttrValues;
+ use crate::bxl::eval_bxl_for_dynamic_output;
++use crate::deps::ResolvedDynamicValues;
++use crate::deps::resolve_deps;
+ use crate::dynamic_actions_callable::FrozenStarlarkDynamicActionsCallable;
+ use crate::dynamic_actions_callable::P_ACTIONS;
+ use crate::params::FrozenDynamicLambdaParams;
+@@ -181,7 +184,7 @@ fn execute_lambda_inner<'v>(
+     liveness: CancellationObserver,
+     lambda: OwnedFrozenRef<'_, &'static FrozenDynamicLambdaParams<'static>>,
+     self_key: &DynamicLambdaResultsKey,
+-    resolved_dynamic_values: BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: ResolvedDynamicValues,
+     ensured_artifacts: &BuckMutInsertionMap<&Artifact, &ArtifactValue>,
+     input_artifacts_materialized: InputArtifactsMaterialized,
+     digest_config: DigestConfig,
+@@ -263,7 +266,7 @@ async fn execute_lambda(
+     lambda: OwnedFrozenRef<'_, &'static FrozenDynamicLambdaParams<'static>>,
+     dice: &mut DiceComputations<'_>,
+     self_key: DynamicLambdaResultsKey,
+-    resolved_dynamic_values: BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: ResolvedDynamicValues,
+     ensured_artifacts: &BuckMutInsertionMap<&Artifact, &ArtifactValue>,
+     input_artifacts_materialized: InputArtifactsMaterialized,
+     digest_config: DigestConfig,
+@@ -398,11 +401,18 @@ pub async fn prepare_and_execute_lambda(
+                     ctx.try_compute2(
+                         async |ctx| materialize_inputs(&ensured_artifacts, ctx).await,
+                         async |ctx| {
+-                            resolve_dynamic_values(
++                            let values = resolve_dynamic_values(
+                                 lambda.value().static_fields().dynamic_values(),
+                                 ctx,
+                             )
+-                            .await
++                            .await?;
++                            let deps = match &lambda.value().attr_values {
++                                Some((attrs, _)) => {
++                                    resolve_deps(attrs.deps(), self_holder_key.owner(), ctx).await?
++                                }
++                                None => BuckMutMap::default(),
++                            };
++                            Ok(ResolvedDynamicValues { values, deps })
+                         },
+                     ),
+                     buck2_data::DeferredPreparationStageEnd {},
+@@ -613,7 +623,7 @@ fn new_attr_value<'v>(
+     ensured_artifacts: &BuckMutInsertionMap<&Artifact, &ArtifactValue>,
+     artifact_fs: &ArtifactFs,
+     registry: &mut AnalysisRegistry<'v>,
+-    resolved_dynamic_values: &BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: &ResolvedDynamicValues,
+     env: &Module<'v>,
+ ) -> buck2_error::Result<Value<'v>> {
+     match value {
+@@ -670,6 +680,7 @@ fn new_attr_value<'v>(
+         }
+         DynamicAttrValue::DynamicValue(v) => {
+             let v = resolved_dynamic_values
++                .values
+                 .get(v)
+                 .internal_error("Missing resolved dynamic value")?;
+             Ok(env
+@@ -679,6 +690,17 @@ fn new_attr_value<'v>(
+                 })
+                 .to_value())
+         }
++        DynamicAttrValue::Dep(label) => {
++            let (label, providers) = resolved_dynamic_values
++                .deps
++                .get(label)
++                .internal_error("Missing resolved dependency")?;
++            let heap = env.heap();
++            let providers = providers.add_heap_ref(heap).to_value_typed();
++            Ok(heap
++                .alloc(Dependency::new(heap, label.clone(), providers, None))
++                .to_value())
++        }
+         DynamicAttrValue::Value(v) => Ok(*v),
+         DynamicAttrValue::List(xs) => {
+             let xs = xs
+@@ -760,7 +782,7 @@ fn new_attr_values<'v>(
+     ensured_artifacts: &BuckMutInsertionMap<&Artifact, &ArtifactValue>,
+     artifact_fs: &ArtifactFs,
+     registry: &mut AnalysisRegistry<'v>,
+-    resolved_dynamic_values: &BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: &ResolvedDynamicValues,
+     env: &Module<'v>,
+ ) -> buck2_error::Result<Box<[(String, Value<'v>)]>> {
+     if values.values.len() != callable.attrs.len() {
+@@ -793,7 +815,7 @@ pub fn dynamic_lambda_ctx_data<'v>(
+     self_key: DynamicLambdaResultsKey,
+     input_artifacts_materialized: InputArtifactsMaterialized,
+     ensured_artifacts: &BuckMutInsertionMap<&Artifact, &ArtifactValue>,
+-    resolved_dynamic_values: &BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    resolved_dynamic_values: &ResolvedDynamicValues,
+     artifact_fs: &ArtifactFs,
+     digest_config: DigestConfig,
+     env: &Module<'v>,
+diff --git a/app/buck2_dynamic_actions/src/deps.rs b/app/buck2_dynamic_actions/src/deps.rs
+new file mode 100644
+index 0000000000..2e86630aa4
+--- /dev/null
++++ b/app/buck2_dynamic_actions/src/deps.rs
+@@ -0,0 +1,116 @@
++/*
++ * Copyright (c) Meta Platforms, Inc. and affiliates.
++ *
++ * This source code is dual-licensed under either the MIT license found in the
++ * LICENSE-MIT file in the root directory of this source tree or the Apache
++ * License, Version 2.0 found in the LICENSE-APACHE file in the root directory
++ * of this source tree. You may select, at your option, one of the
++ * above-listed licenses.
++ */
++
++//! Targets that a dynamic action depends on through `dynattrs.dep()`.
++
++use buck2_build_api::analysis::calculation::RuleAnalysisCalculation;
++use buck2_build_api::dynamic_value::DynamicValue;
++use buck2_build_api::interpreter::rule_defs::provider::collection::FrozenProviderCollectionValue;
++use buck2_common::dice::cells::HasCellResolver;
++use buck2_core::deferred::base_deferred_key::BaseDeferredKey;
++use buck2_core::provider::label::ConfiguredProvidersLabel;
++use buck2_core::provider::label::ProvidersLabel;
++use buck2_core::target::configured_target_label::ConfiguredTargetLabel;
++use buck2_core::target::label::label::TargetLabel;
++use buck2_hash::BuckMutInsertionSet;
++use buck2_hash::BuckMutMap;
++use buck2_node::nodes::configured_frontend::ConfiguredTargetNodeCalculation;
++use buck2_node::nodes::frontend::TargetGraphCalculation;
++use buck2_node::visibility::WithinViewSpecification;
++use dice::DiceComputations;
++use dupe::Dupe;
++
++type ResolvedDep = (ConfiguredProvidersLabel, FrozenProviderCollectionValue);
++
++/// What a dynamic action's attributes refer to, resolved before its function is called.
++pub struct ResolvedDynamicValues {
++    pub(crate) values: BuckMutMap<DynamicValue, FrozenProviderCollectionValue>,
++    /// By label, as it was written.
++    pub(crate) deps: BuckMutMap<String, ResolvedDep>,
++}
++
++#[derive(Debug, buck2_error::Error)]
++#[buck2(input)]
++enum DynamicDepError {
++    #[error("`dynattrs.dep()` can only be used by a target, not by `{0}`")]
++    NotATarget(BaseDeferredKey),
++    #[error(
++        "`{0}` uses `dynattrs.dep()`, so it must set `within_view` to say what it may depend on"
++    )]
++    Unbounded(TargetLabel),
++    #[error("`within_view` of `{0}` does not allow dependency `{1}` (within_view = {2})")]
++    NotWithinView(TargetLabel, TargetLabel, WithinViewSpecification),
++}
++
++pub(crate) async fn resolve_deps(
++    deps: BuckMutInsertionSet<String>,
++    owner: &BaseDeferredKey,
++    ctx: &mut DiceComputations<'_>,
++) -> buck2_error::Result<BuckMutMap<String, ResolvedDep>> {
++    if deps.is_empty() {
++        return Ok(BuckMutMap::default());
++    }
++    let BaseDeferredKey::TargetLabel(owner) = owner else {
++        return Err(DynamicDepError::NotATarget(owner.dupe()).into());
++    };
++    let owner_node = ctx.get_target_node(owner.unconfigured()).await?;
++    let within_view = owner_node.within_view()?;
++    if within_view == &WithinViewSpecification::PUBLIC {
++        return Err(DynamicDepError::Unbounded(owner.unconfigured().dupe()).into());
++    }
++
++    let resolved = ctx
++        .try_compute_join(deps, async |ctx, dep| {
++            let resolved = resolve_dep(&dep, owner, within_view, ctx).await?;
++            buck2_error::Ok((dep, resolved))
++        })
++        .await?;
++    Ok(BuckMutMap::from_iter(resolved))
++}
++
++/// Configures and checks `dep` as if `owner` had declared it with `attrs.dep()`.
++async fn resolve_dep(
++    dep: &str,
++    owner: &ConfiguredTargetLabel,
++    within_view: &WithinViewSpecification,
++    ctx: &mut DiceComputations<'_>,
++) -> buck2_error::Result<ResolvedDep> {
++    let cell = owner.pkg().cell_name();
++    let cells = ctx.get_cell_resolver().await?;
++    let aliases = ctx.get_cell_alias_resolver(cell).await?;
++    let dep = ProvidersLabel::parse(dep, cell, cells, aliases)?;
++
++    let target = dep.target();
++    if target.pkg() != owner.pkg() && !within_view.0.matches_target(target)? {
++        return Err(DynamicDepError::NotWithinView(
++            owner.unconfigured().dupe(),
++            target.dupe(),
++            within_view.dupe(),
++        )
++        .into());
++    }
++
++    let node = ctx
++        .get_configured_target_node(&target.configure(owner.cfg().dupe()))
++        .await
++        .require_compatible()?;
++    // The target may have a transition of its own.
++    let node = node.unwrap_forward();
++    let body = node.body()?;
++    if !body.is_visible_to(owner.unconfigured())? {
++        return Err(body
++            .not_visible_to_error(owner.unconfigured().dupe())
++            .into());
++    }
++
++    let dep = ConfiguredProvidersLabel::new(node.label().dupe(), dep.name().dupe());
++    let providers = ctx.get_providers(&dep).await?.require_compatible()?;
++    Ok((dep, providers))
++}
+diff --git a/app/buck2_dynamic_actions/src/lib.rs b/app/buck2_dynamic_actions/src/lib.rs
+index abd0aae55f..b334248769 100644
+--- a/app/buck2_dynamic_actions/src/lib.rs
++++ b/app/buck2_dynamic_actions/src/lib.rs
+@@ -18,6 +18,7 @@ pub mod attrs_starlark;
+ pub mod bxl;
+ pub mod calculation;
+ pub mod deferred;
++pub mod deps;
+ pub mod dynamic_actions;
+ pub mod dynamic_actions_callable;
+ pub mod dynamic_actions_globals;
+diff --git a/app/buck2_node/src/nodes/unconfigured.rs b/app/buck2_node/src/nodes/unconfigured.rs
+index ba22c7dbbc..28c8db263e 100644
+--- a/app/buck2_node/src/nodes/unconfigured.rs
++++ b/app/buck2_node/src/nodes/unconfigured.rs
+@@ -23,6 +23,7 @@ use buck2_core::package::source_path::SourcePathRef;
+ use buck2_core::plugins::PluginKind;
+ use buck2_core::provider::label::ProvidersLabel;
+ use buck2_core::target::label::label::TargetLabel;
++use buck2_error::BuckErrorOptionContext;
+ use buck2_error::internal_error;
+ use buck2_util::arc_str::ArcStr;
+ use dupe::Dupe;
+@@ -45,6 +46,7 @@ use crate::attrs::spec::internal::METADATA_ATTRIBUTE;
+ use crate::attrs::spec::internal::TARGET_MODIFIERS_ATTRIBUTE;
+ use crate::attrs::spec::internal::TESTS_ATTRIBUTE;
+ use crate::attrs::spec::internal::VISIBILITY_ATTRIBUTE;
++use crate::attrs::spec::internal::WITHIN_VIEW_ATTRIBUTE;
+ use crate::attrs::special_attr::SpecialAttr;
+ use crate::attrs::traversal::CoercedAttrTraversal;
+ use crate::attrs::values::AttrValues;
+@@ -66,6 +68,7 @@ use crate::rule_type::RuleType;
+ use crate::visibility::VisibilityError;
+ use crate::visibility::VisibilityIntersection;
+ use crate::visibility::VisibilitySpecification;
++use crate::visibility::WithinViewSpecification;
+ 
+ /// Describes a target including its name, type, and the values that the user provided.
+ /// Some information (e.g. deps) is extracted eagerly, most is in the attrs map and needs to be
+@@ -399,6 +402,15 @@ impl TargetNode {
+         }
+     }
+ 
++    pub fn within_view(&self) -> buck2_error::Result<&WithinViewSpecification> {
++        match self.0.attributes.get(WITHIN_VIEW_ATTRIBUTE.id) {
++            Some(a) => a
++                .downcast::<kinds::WithinView>()
++                .internal_error("`within_view` attribute coerced incorrectly"),
++            None => Ok(&WithinViewSpecification::PUBLIC),
++        }
++    }
++
+     pub fn is_visible_to(&self, target: &TargetLabel) -> buck2_error::Result<bool> {
+         if self.label().pkg() == target.pkg() {
+             return Ok(true);
+diff --git a/docs/rule_authors/dynamic_dependencies.md b/docs/rule_authors/dynamic_dependencies.md
+index 42b502aec9..eb3a7f0658 100644
+--- a/docs/rule_authors/dynamic_dependencies.md
++++ b/docs/rule_authors/dynamic_dependencies.md
+@@ -171,6 +171,44 @@ def _impl(ctx):
+ my_rule = rule(impl = _impl, attrs = {})
+ ```
+ 
++### Depending on targets found during the build
++
++`dynattrs.dep()` takes the label of a target as a string, and gives the function
++its `Dependency`. The label can come from a built file, so one dynamic action
++reads the file, and passes what it found to a second:
++
++```python
++def _find_impl(actions, found: ArtifactValue, out: OutputArtifact):
++    actions.dynamic_output_new(_use(
++        deps = found.read_string().splitlines(),
++        out = out,
++    ))
++    return []
++
++def _use_impl(actions, deps: list[Dependency], out: OutputArtifact):
++    actions.symlinked_dir(out, {
++        dep.label.name: dep[DefaultInfo].default_outputs[0]
++        for dep in deps
++    })
++    return []
++
++_use = dynamic_actions(
++    impl = _use_impl,
++    attrs = {
++        "deps": dynattrs.list(dynattrs.dep()),
++        "out": dynattrs.output(),
++    },
++)
++```
++
++Queries cannot see these dependencies, so the target must say in its
++`within_view` attribute which targets it may depend on. As always, that also
++allows targets in its own package. The build fails if it depends on any other. A
++tool that works out what a change affects should treat such a target as depending
++on everything that `within_view` allows.
++
++Prefer `attrs.dep()` when the targets are known in advance.
++
+ For the details, see
+ [`dynamic_output_new`](../../api/build/AnalysisActions/#analysisactionsdynamic_output_new),
+ [`dynamic_actions`](../../api/build/#dynamic_actions) and
+-- 
+2.56.1
+

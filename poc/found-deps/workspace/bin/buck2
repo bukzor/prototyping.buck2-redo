@@ -1,0 +1,4 @@
+#!/bin/bash
+# Run the patched buck2. See the README for how to build it.
+set -euo pipefail
+exec "${PATCHED_BUCK2:?set it to the path of the patched buck2}" "$@"

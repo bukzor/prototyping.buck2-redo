@@ -1,0 +1,4 @@
+[export_file(
+    name = "bin/" + script,
+    visibility = ["PUBLIC"],
+) for script in ["render", "scan"]]

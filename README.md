@@ -15,6 +15,8 @@ README, buck2 project, and tests or a demo script.
   include? Yes, with nothing listed, but no target can depend on the page.
 - [`patched-buck2`][patched-buck2]: could a small patch let buck2 itself track
   what an action finds it needs? Yes, but not one to send upstream.
+- [`found-deps`][found-deps]: could a patch let an ordinary rule depend on targets it
+  finds during the build? Yes, if it declares where they may be.
 - [`host-facts`][host-facts]: can buck2 alone, with no wrapper, keep facts about
   the host current? Yes, with an action that rewrites its own input.
 
@@ -31,5 +33,6 @@ mise exec -- uv run pytest
 [recorded-deps]: poc/recorded-deps/README.md
 [bxl-deps]: poc/bxl-deps/README.md
 [patched-buck2]: poc/patched-buck2/README.md
+[found-deps]: poc/found-deps/README.md
 [host-facts]: poc/host-facts/README.md
 [mise]: https://mise.jdx.dev/

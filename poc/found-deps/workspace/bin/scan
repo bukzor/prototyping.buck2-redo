@@ -1,0 +1,3 @@
+#!/bin/sh
+# Usage: scan OUT PAGE -- list the targets that the page includes, in order.
+sed -n 's/^{{include \(.*\)}}$/\1/p' "$2" > "$1"

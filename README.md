@@ -3,6 +3,8 @@
 Each directory under `poc/` answers one question about buck2, with its own
 README, buck2 project, and tests or a demo script.
 
+- [`redo-scripts`][redo-scripts]: can buck2 run redo scripts, which ask for dependencies
+  as they go? Yes, by running a script again each time it asks for something new.
 - [`external-deps`][external-deps]: can a rule depend on something outside the
   project, and rerun only when it changes? Yes.
 - [`blocking-deps`][blocking-deps]: can an action find and build its
@@ -29,6 +31,7 @@ mise install
 mise exec -- uv run pytest
 ```
 
+[redo-scripts]: poc/redo-scripts/README.md
 [external-deps]: poc/external-deps/README.md
 [blocking-deps]: poc/blocking-deps/README.md
 [dynamic-deps]: poc/dynamic-deps/README.md

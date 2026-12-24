@@ -49,7 +49,7 @@ content. Declare it with `has_content_based_path = False` to find it again.
   build. A cycle is reported, but by target and number, not by output name.
 - Targets may not form a cycle, even when their actions do not.
 - A dynamic action can create another, so a rule can rerun a script with more
-  inputs until it asks for nothing more. Tried by hand.
+  inputs until it asks for nothing more. See [redo-scripts][redo-scripts].
 
 ## BXL
 
@@ -65,4 +65,5 @@ content. Declare it with `has_content_based_path = False` to find it again.
 `buck2 log what-ran` can lag the build by a moment. For an exact answer, build
 with `--event-log PATH`, then run `buck2 log what-ran PATH`.
 
+[redo-scripts]: ../../poc/redo-scripts/README.md
 [external-deps]: ../../poc/external-deps/README.md

@@ -3,6 +3,9 @@
 The aim is an extension that supports redo-style builds and is "small and
 agreeable enough to (perhaps) send upstream". `upstream.kb/` has the candidates.
 
+None is required: [redo-scripts][redo-scripts] runs on stock buck2. A change is worth
+proposing if it removes one of that POC's limits, or stands on its own.
+
 > [!@bukzor] 2026-12-24, sensatim: agents may make GitHub forks and draft pull
 > requests. bukzor reviews and thoroughly understands each one before it goes to
 > anyone else.
@@ -48,6 +51,7 @@ This is from reading the source. No POC has run against a remote backend.
 Meta requires a signed contributor agreement. Merged pull requests show as closed
 on GitHub, with a `Merged` label.
 
+[redo-scripts]: ../../poc/redo-scripts/README.md
 [anon]: https://buck2.build/docs/rule_authors/anon_targets/
 [710]: https://github.com/meta/buck2/issues/710
 [55]: https://github.com/meta/buck2/issues/55

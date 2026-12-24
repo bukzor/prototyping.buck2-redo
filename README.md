@@ -5,8 +5,8 @@ README, tests and buck2 project.
 
 - [`external-deps`][external-deps]: can a rule depend on something outside the
   project, and rerun only when it changes? Yes.
-- [`blocking-deps`][blocking-deps]: can an action build a dependency that it
-  discovers while running? Yes, but the result goes stale.
+- [`blocking-deps`][blocking-deps]: can an action find and build its
+  dependencies while it runs, as in redo? Yes, but a cycle hangs.
 
 Run every POC's tests, with Linux and [mise]:
 

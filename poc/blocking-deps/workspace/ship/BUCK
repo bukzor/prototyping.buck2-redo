@@ -1,6 +1,6 @@
-genrule(
-    name = "deploy.txt",
+[genrule(
+    name = command + ".txt",
     srcs = ["ship"],
-    out = "deploy.txt",
-    cmd = "$SRCDIR/ship deploy --help > $OUT",
-)
+    out = command + ".txt",
+    cmd = "$SRCDIR/ship {} --help > $OUT".format(command),
+) for command in ["deploy", "rollback"]]

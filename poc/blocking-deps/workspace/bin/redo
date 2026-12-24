@@ -1,0 +1,35 @@
+#!/bin/bash
+# Usage: redo OUT RECORD COMMAND [ARG...]
+#
+# Write the command's stdout to OUT, unless nothing it used has changed since
+# last time. RECORD lists what it used: the declared inputs, then each target it
+# passed to buck2-redo-ifchange, in order.
+set -euo pipefail
+
+out="$1" record="$2"
+shift 2
+inputs="$(sha256sum < "$REDO_INPUTS")"
+
+unchanged() {
+  [[ -e "$out" && -e "$record" ]] || return 1
+  {
+    read -r line
+    [[ "$line" == "$inputs" ]] || return 1
+    # Stop at the first change: the command may no longer want the rest.
+    while read -r line; do
+      : > "$record.check"
+      REDO_RECORD="$record.check" bin/buck2-redo-ifchange "${line#* }" > /dev/null || return 1
+      [[ "$line" == "$(cat "$record.check")" ]] || return 1
+    done
+  } < "$record"
+}
+
+if unchanged; then
+  exit
+fi
+
+rm -f "$record"
+echo "$inputs" > "$record.new"
+REDO_RECORD="$record.new" "$@" > "$out.new"
+mv "$out.new" "$out"
+mv "$record.new" "$record"

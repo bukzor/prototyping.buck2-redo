@@ -3,11 +3,12 @@
 ```
 mise.toml pyproject.toml uv.lock   pinned tools, and pytest settings
 project.py                         test harness, shared by the POCs
+bin/buck2                          wrapper that supplies the time
 poc/<name>/
   README.md                        the question, the answer, how to try it
   *_test.py
   workspace/                       a buck2 project: .buckroot, .buckconfig, ...
-    bin/buck2                      wrapper that the harness runs
+    bin/buck2                      symlink to the wrapper; the harness runs it
   out-of-tree/                     optional: files outside that project
 ```
 
@@ -23,8 +24,6 @@ Ways for a second POC to use them:
 
 - a symlink, or a cell pointing at a shared directory: neither has been tried
 - a copy: certain to work, and drifts
-
-The wrapper is a plain script, so it can be shared from a directory at the top.
 
 ## Adding a POC
 

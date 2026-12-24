@@ -1,0 +1,12 @@
+#!/bin/bash
+# Usage: buck2-redo-ifchange TARGET
+#
+# From inside a redo() rule: build the target, print the path of its output, and
+# rerun the rule when that output changes.
+set -euo pipefail
+
+target="$1"
+path="$(bin/buck2 build "$target" --show-full-simple-output < /dev/null)"
+digest="$(sha256sum < "$path")"
+echo "${digest%% *} $target" >> "$REDO_RECORD"
+echo "$path"

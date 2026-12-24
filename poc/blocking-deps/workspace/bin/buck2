@@ -1,6 +1,1 @@
-#!/bin/bash
-# Run the buck2 version pinned in mise.toml.
-set -euo pipefail
-
-buck2="$(mise which buck2)"
-exec "$buck2" "$@"
+../../../../bin/buck2

@@ -15,7 +15,16 @@ files outside the project is in the [external-deps README][external-deps].
 
 An action can run `buck2 build`, and shares the outer build's daemon. If the
 inner config differs, buck2 refuses: "Recursive invocation of Buck, with a
-different state".
+different state". A cycle through nested builds hangs.
+
+Nested builds are not held to the outer build's job limit: a chain of five
+finishes with `build.threads = 2`.
+
+## Remembering the last run
+
+`no_outputs_cleanup = True` leaves an action's old outputs in place when it
+reruns, even under a new daemon. By default an output's path depends on its
+content. Declare it with `has_content_based_path = False` to find it again.
 
 ## Writing genrules
 

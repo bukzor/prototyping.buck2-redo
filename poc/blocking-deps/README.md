@@ -1,11 +1,13 @@
-# Building a dependency from inside an action
+# Finding dependencies while an action runs
 
-A [redo] script can ask for a dependency when it finds that it needs one:
-`redo-ifchange` builds it, waits, and records it for next time. Can a buck2
-action do the same?
+A [redo] script can ask for a dependency at the moment it finds that it needs
+one: `redo-ifchange` builds it, waits, and records it for next time. A buck2
+action must declare its inputs before it starts. Can it work like redo anyway?
 
-**Partly.** An action can build a target it never declared, and use the result.
-But buck2 does not learn of the dependency, so later changes to it are missed.
+**Yes, with a custom rule and two short scripts.** A script can build what it
+needs as it goes, and reruns only when something it used has changed. The price
+is about 0.13 seconds per recorded dependency on every build, and **a dependency
+cycle hangs** instead of being reported.
 
 ## The story
 
@@ -17,8 +19,8 @@ guide/guide.md.in  ->  guide.md
 ```
 
 Whoever writes the guide adds an include and expects it to work, without
-editing a `BUCK` file. So [`guide/render`][render] runs `buck2 build` for each
-include on reaching it.
+editing a `BUCK` file. An included text may have includes of its own, so they
+cannot all be found before anything is built.
 
 ## Try it
 
@@ -31,22 +33,54 @@ By hand:
 ```sh
 cd poc/blocking-deps/workspace
 cat "$(bin/buck2 build //guide:guide.md --show-full-simple-output)"
-$EDITOR ship/ship       # change the help text
-cat "$(bin/buck2 build //guide:guide.md --show-full-simple-output)"   # stale
+$EDITOR ship/ship guide/guide.md.in   # change the help text, or the includes
+cat "$(bin/buck2 build //guide:guide.md --show-full-simple-output)"
 ```
 
-## What works
+## How it works
 
-- The nested build uses the outer build's daemon, so work is shared: a target
-  built for an include is not built again for anyone else.
+- [`guide/render`][render] calls [`buck2-redo-ifchange`][ifchange] on reaching
+  an include. That runs a nested `buck2 build`, prints the output's path, and
+  adds the target and a hash of its content to a record.
+- [`redo()`][rule] makes one action, which runs [`bin/redo`][redo-script] on
+  every build. It rebuilds each recorded target, compares hashes, and runs
+  `render` only if one differs or a declared input changed.
+- The record is an output of that same action. `no_outputs_cleanup` leaves it
+  in place for the next run, so nothing is written to the source tree.
+- Nested builds share the outer build's daemon and its work. Two rules that
+  want the same target build it once.
+
+`buck2 log what-ran` therefore lists every `redo()` rule on every build, even
+where the script itself was skipped.
+
+| redo | here |
+|---|---|
+| `guide.md.do` | `redo(name = "guide.md", script = "render")` |
+| `redo-ifchange X` | `bin/buck2-redo-ifchange //X`, which prints X's path |
+| `.redo/` | the `redo-record` output |
 
 ## Limits
 
-- **The guide goes stale** when an included text changes.
-- **A nested build needs the same config as the outer one.** buck2 refuses it
-  otherwise. A wrapper that passes the current time, as in
-  [`external-deps`][external-deps], would have to pass the outer build's time.
+- **A cycle hangs.** buck2 sees two unrelated builds, each waiting for the
+  other. redo reports it.
+- **buck2's queries cannot see these dependencies**, so `rdeps` will not say
+  that the guide uses `//ship:deploy.txt`.
+- **Checking is serial**, one nested build per recorded dependency. A build with
+  nothing to do took 0.16 s with none, 0.30 s with one, and 1.4 s with ten.
+- **A nested build needs the same config as the outer one**, or buck2 refuses
+  it. The rule passes on the time, but not other `-c` options.
+- **Builds must go through `bin/buck2`**, which supplies the time.
+- **Local execution only**, and each recorded output must be a single file.
+
+## Alternative
+
+**Dynamic actions** (`ctx.actions.dynamic_output_new`) let buck2 read one
+action's output and then choose the next action's inputs. buck2 would know the
+real dependencies. The script would have to be split wherever it now waits. Not
+tried here.
 
 [redo]: https://redo.readthedocs.io/
 [render]: workspace/guide/render
-[external-deps]: ../external-deps/README.md
+[ifchange]: workspace/bin/buck2-redo-ifchange
+[redo-script]: workspace/bin/redo
+[rule]: workspace/redo.bzl

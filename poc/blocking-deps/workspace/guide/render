@@ -4,7 +4,7 @@ set -euo pipefail
 
 while IFS= read -r line; do
   if [[ "$line" =~ ^\{\{include\ (.+)\}\}$ ]]; then
-    included="$(bin/buck2 build "${BASH_REMATCH[1]}" --show-full-simple-output </dev/null)"
+    included="$(bin/buck2-redo-ifchange "${BASH_REMATCH[1]}")"
     cat "$included"
   else
     printf '%s\n' "$line"

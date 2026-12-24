@@ -1,5 +1,6 @@
-"""What happens when an action builds a dependency that it did not declare."""
+"""A guide depends on what its page includes, though no BUCK file says so."""
 
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -11,6 +12,7 @@ POC = Path(__file__).parent
 
 GUIDE = "root//guide:guide.md"
 DEPLOY = "root//ship:deploy.txt"
+ROLLBACK = "root//ship:rollback.txt"
 
 
 @pytest.fixture
@@ -19,10 +21,22 @@ def project(tmp_path: Path) -> Iterator[Project]:
         yield project
 
 
-def add_flag(project: Project):
-    """Change what `ship deploy --help` says."""
-    ship = project.workspace / "ship/ship"
-    _ = ship.write_text(ship.read_text().replace("[--force]", "[--force] [--dry-run]"))
+def edit(project: Project, path: str, old: str, new: str):
+    file = project.workspace / path
+    before = file.read_text()
+    assert old in before, before
+    _ = file.write_text(before.replace(old, new))
+
+
+def include(project: Project, *targets: str):
+    page = "".join(f"{{{{include {target}}}}}\n" for target in targets)
+    _ = (project.workspace / "guide/guide.md.in").write_text(page)
+
+
+def rendered(project: Project):
+    """Build the guide, and return when it was last rendered."""
+    path = project.buck2("build", GUIDE, "--show-full-simple-output").strip()
+    return Path(path).stat().st_mtime_ns
 
 
 class DescribeGuide:
@@ -33,11 +47,83 @@ class DescribeGuide:
         _ = project.build(GUIDE)
         assert project.build(DEPLOY) == set()
 
-    def it_goes_stale_when_the_included_text_changes(self, project: Project):
-        before = project.output(GUIDE)
-        add_flag(project)
-        assert project.output(DEPLOY) == "ship deploy [--force] [--dry-run]\n"
-        assert project.output(GUIDE) == before
+    def it_updates_when_the_included_text_changes(self, project: Project):
+        _ = project.build(GUIDE)
+        edit(project, "ship/ship", "[--force]", "[--dry-run]")
+        assert project.output(GUIDE) == "To deploy, run:\nship deploy [--dry-run]\n"
+
+    def it_updates_when_the_page_changes(self, project: Project):
+        _ = project.build(GUIDE)
+        edit(project, "guide/guide.md.in", "To deploy", "To ship")
+        assert project.output(GUIDE) == "To ship, run:\nship deploy [--force]\n"
+
+    def it_is_not_rendered_again_when_the_included_text_is_the_same(
+        self, project: Project
+    ):
+        before = rendered(project)
+        assert rendered(project) == before
+        edit(project, "ship/ship", "# The tool", "# A tool")
+        assert rendered(project) == before
+
+    def it_remembers_across_daemons(self, project: Project):
+        before = rendered(project)
+        _ = project.buck2("kill")
+        assert rendered(project) == before
+        edit(project, "ship/ship", "[--force]", "[--dry-run]")
+        assert rendered(project) != before
+
+
+class WhenThePageIncludesSomethingElse:
+    def it_depends_on_the_new_include_and_not_the_old(self, project: Project):
+        _ = project.build(GUIDE)
+        include(project, ROLLBACK)
+        assert project.output(GUIDE) == "ship rollback [--to VERSION]\n"
+
+        before = rendered(project)
+        edit(project, "ship/ship", "[--force]", "[--dry-run]")
+        assert rendered(project) == before
+        edit(project, "ship/ship", "[--to VERSION]", "[VERSION]")
+        assert project.output(GUIDE) == "ship rollback [VERSION]\n"
+
+    def it_forgets_an_include_that_no_longer_exists(self, project: Project):
+        _ = project.build(GUIDE)
+        include(project, ROLLBACK)
+        edit(project, "ship/BUCK", '"deploy", ', "")
+        assert project.output(GUIDE) == "ship rollback [--to VERSION]\n"
+
+
+class WhenAnIncludedPageHasIncludes:
+    def it_follows_them(self, project: Project):
+        project.write_package(
+            "help",
+            """
+load("//:redo.bzl", "redo")
+redo(name = "all.txt", script = "list")
+""",
+        )
+        script = project.workspace / "help/list"
+        _ = script.write_text(
+            f"#!/bin/bash\nset -e\nfor t in {DEPLOY} {ROLLBACK}; do\n"
+            + '  path="$(bin/buck2-redo-ifchange "$t")"; cat "$path"\ndone\n'
+        )
+        script.chmod(0o755)
+        include(project, "//help:all.txt")
+        assert project.output(GUIDE) == (
+            "ship deploy [--force]\nship rollback [--to VERSION]\n"
+        )
+        edit(project, "ship/ship", "[--to VERSION]", "[VERSION]")
+        assert project.output(GUIDE) == "ship deploy [--force]\nship rollback [VERSION]\n"
+
+
+class WhenAnIncludeCannotBeBuilt:
+    def it_fails_and_then_recovers(self, project: Project):
+        _ = project.build(GUIDE)
+        include(project, "//ship:typo.txt")
+        result = project.run("bin/buck2", "build", GUIDE)
+        assert result.returncode != 0
+        assert "typo.txt" in result.stderr
+        include(project, DEPLOY)
+        assert project.output(GUIDE) == "ship deploy [--force]\n"
 
 
 class DescribeNestedBuild:
@@ -47,10 +133,17 @@ class DescribeNestedBuild:
             f"""genrule(
                 name="probe",
                 out="o",
-                cmd="bin/buck2 build {DEPLOY} -c any.key=value > $OUT",
+                cmd="NOW=other bin/buck2 build {DEPLOY} > $OUT",
                 repo_relative_root=True,
             )""",
         )
         result = project.run("bin/buck2", "build", "//probe:probe")
         assert result.returncode != 0
         assert "Recursive invocation of Buck, with a different state" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "script", ["bin/redo", "bin/buck2-redo-ifchange", "guide/render", "ship/ship"]
+)
+def test_shellcheck(script: str):
+    _ = subprocess.run(["shellcheck", POC / "workspace" / script], check=True)

@@ -1,8 +1,8 @@
+load("//:redo.bzl", "redo")
+
 # Nothing here mentions //ship: only the page does.
-genrule(
+redo(
     name = "guide.md",
-    srcs = ["guide.md.in", "render"],
-    out = "guide.md",
-    cmd = "guide/render guide/guide.md.in > $OUT",
-    repo_relative_root = True,
+    script = "render",
+    srcs = ["guide.md.in"],
 )

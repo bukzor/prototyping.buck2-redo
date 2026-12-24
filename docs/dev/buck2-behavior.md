@@ -41,6 +41,14 @@ content. Declare it with `has_content_based_path = False` to find it again.
   containing `=` breaks them. This is why the tests avoid `$TMPDIR`.
 - An include whose path starts with `../` is refused. An absolute one works.
 
+## BXL
+
+- In `bxl.dynamic_actions`, `analysis()` gives any target's outputs. Using them
+  as inputs builds them. `visibility` is not checked.
+- A script named by a plain string is not an input, so editing it reruns
+  nothing. Use `ctx.fs.source()`.
+- Calling `bxl.anon_rule` in a `.bzl` file crashes the daemon.
+
 ## Seeing what ran
 
 `buck2 log what-ran` can lag the build by a moment. For an exact answer, build

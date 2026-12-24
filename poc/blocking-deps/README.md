@@ -70,6 +70,9 @@ where the script itself was skipped.
   that the guide uses `//ship:deploy.txt`.
 - **Checking takes a nested build.** With nothing to do, a build took 0.21 s for
   a rule with nothing recorded, and about 0.45 s with one target or ten.
+- **Saving any file in the project can fail a build that is running.** buck2
+  refuses a nested build if a file has changed since the outer one began.
+  Building again works.
 - **A nested build needs the same config as the outer one**, or buck2 refuses
   it. The rule passes on the time, but not other `-c` options.
 - **Builds must go through `bin/buck2`**, which supplies the time.

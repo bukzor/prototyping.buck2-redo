@@ -14,7 +14,7 @@ files outside the project is in the [external-deps README][external-deps].
 ## Nested builds
 
 An action can run `buck2 build`, and shares the outer build's daemon. If the
-inner config differs, buck2 refuses: "Recursive invocation of Buck, with a
+config differs, or any file changed since the outer build began, buck2 refuses: "Recursive invocation of Buck, with a
 different state". A cycle through nested builds hangs.
 
 Nested builds are not held to the outer build's job limit: a chain of five

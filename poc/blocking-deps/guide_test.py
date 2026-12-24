@@ -1,6 +1,7 @@
 """A guide depends on what its page includes, though no BUCK file says so."""
 
 import subprocess
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -148,6 +149,18 @@ class WhenPagesIncludeEachOther:
 
 
 class DescribeNestedBuild:
+    def it_is_refused_if_a_file_changed_since_the_build_began(self, project: Project):
+        edit(project, "guide/render", "while IFS=", "sleep 3\nwhile IFS=")
+        command = ["bin/buck2", "build", GUIDE]
+        with subprocess.Popen(
+            command, cwd=project.workspace, stderr=subprocess.PIPE, text=True
+        ) as build:
+            time.sleep(2)
+            _ = (project.workspace / "unrelated.txt").write_text("")
+            _, stderr = build.communicate(timeout=40)
+        assert build.returncode != 0
+        assert "Recursive invocation of Buck, with a different state" in stderr
+
     def it_is_refused_if_its_config_differs(self, project: Project):
         project.write_package(
             "probe",

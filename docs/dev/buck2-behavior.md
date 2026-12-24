@@ -47,7 +47,8 @@ content. Declare it with `has_content_based_path = False` to find it again.
   as inputs builds them. `visibility` is not checked.
 - A script named by a plain string is not an input, so editing it reruns
   nothing. Use `ctx.fs.source()`.
-- Calling `bxl.anon_rule` in a `.bzl` file crashes the daemon.
+- Calling `bxl.anon_rule` in a `.bzl` file crashes the daemon. Fixed upstream on
+  2026-12-22, after our pinned version.
 
 ## Seeing what ran
 

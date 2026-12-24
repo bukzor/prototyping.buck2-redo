@@ -1,0 +1,6 @@
+genrule(
+    name = "deploy.txt",
+    srcs = ["ship"],
+    out = "deploy.txt",
+    cmd = "$SRCDIR/ship deploy --help > $OUT",
+)

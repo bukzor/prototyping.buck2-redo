@@ -11,6 +11,12 @@ files outside the project is in the [external-deps README][external-deps].
 - Changing a `-c` value does not restart the daemon.
 - A new daemon reruns everything.
 
+## Nested builds
+
+An action can run `buck2 build`, and shares the outer build's daemon. If the
+inner config differs, buck2 refuses: "Recursive invocation of Buck, with a
+different state".
+
 ## Writing genrules
 
 - They run in a directory under `buck-out`. Set `repo_relative_root = True` to

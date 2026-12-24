@@ -1,0 +1,6 @@
+#!/bin/sh
+# The tool that the guide documents.
+case "$*" in
+  "deploy --help") echo "ship deploy [--force]" ;;
+  *) echo >&2 "ship: unknown command: $*"; exit 2 ;;
+esac

@@ -1,0 +1,119 @@
+diff --git a/app/buck2_concurrency/src/lib.rs b/app/buck2_concurrency/src/lib.rs
+index bd6949e..b16841d 100644
+--- a/app/buck2_concurrency/src/lib.rs
++++ b/app/buck2_concurrency/src/lib.rs
+@@ -1483,10 +1483,13 @@ pub trait CommandEvents: Dupe + Send + Sync + 'static {
+ pub trait DiceUpdater: Send + Sync {
+     /// Records the command's changes on `ctx` and reports the file watcher's sync outcome. After
+     /// a fresh instance the handler moves to a fresh branch.
++    ///
++    /// `others_running` is whether any command is running, on the state before this update.
+     async fn update(
+         &self,
+         mut ctx: DiceTransactionUpdater,
+         early_timings: &mut EarlyCommandTimingBuilder,
++        others_running: bool,
+     ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>;
+ }
+ 
+@@ -1793,7 +1796,10 @@ impl ConcurrencyHandler {
+         let dice_was_draining = pending.dice_was_draining.await;
+ 
+         let updater = self.dice.updater(branch);
+-        let (mut updater, user_data, outcome) = updates.update(updater, early_timings).await?;
++        let others_running = pending.conflict_on_arrival.is_some();
++        let (mut updater, user_data, outcome) = updates
++            .update(updater, early_timings, others_running)
++            .await?;
+         if outcome == SyncOutcome::FreshInstance {
+             self.start_over(pending.command, pending.attempt, &mut updater, branch)
+                 .await?;
+@@ -2500,6 +2506,7 @@ mod tests {
+             &self,
+             _ctx: DiceTransactionUpdater,
+             _early_timings: &mut EarlyCommandTimingBuilder,
++            _others_running: bool,
+         ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+         {
+             Err(internal_error!("updater failed"))
+@@ -2516,6 +2523,7 @@ mod tests {
+             &self,
+             _ctx: DiceTransactionUpdater,
+             _early_timings: &mut EarlyCommandTimingBuilder,
++            _others_running: bool,
+         ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+         {
+             self.entered.wait().await;
+@@ -2565,6 +2573,7 @@ mod tests {
+             &self,
+             ctx: DiceTransactionUpdater,
+             _early_timings: &mut EarlyCommandTimingBuilder,
++            _others_running: bool,
+         ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+         {
+             Ok((ctx, Default::default(), SyncOutcome::Incremental))
+@@ -2579,6 +2588,7 @@ mod tests {
+             &self,
+             mut ctx: DiceTransactionUpdater,
+             _early_timings: &mut EarlyCommandTimingBuilder,
++            _others_running: bool,
+         ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+         {
+             ctx.changed_to(vec![(K, ())])?;
+@@ -6416,6 +6426,7 @@ mod tests {
+                 &self,
+                 ctx: DiceTransactionUpdater,
+                 _early_timings: &mut EarlyCommandTimingBuilder,
++                _others_running: bool,
+             ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+             {
+                 self.on_enter.store(true, Ordering::Relaxed);
+@@ -7155,6 +7166,7 @@ mod tests {
+                 &self,
+                 ctx: DiceTransactionUpdater,
+                 early_timings: &mut EarlyCommandTimingBuilder,
++                _others_running: bool,
+             ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+             {
+                 // Simulate file watcher sync taking 50ms
+@@ -7250,6 +7262,7 @@ mod tests {
+                 &self,
+                 mut ctx: DiceTransactionUpdater,
+                 early_timings: &mut EarlyCommandTimingBuilder,
++                _others_running: bool,
+             ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+             {
+                 // First call changes state, second call doesn't
+@@ -7319,6 +7332,7 @@ mod tests {
+             &self,
+             mut ctx: DiceTransactionUpdater,
+             _early_timings: &mut EarlyCommandTimingBuilder,
++            _others_running: bool,
+         ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)>
+         {
+             ctx.changed_to(vec![(K, ())])?;
+diff --git a/app/buck2_server/src/ctx.rs b/app/buck2_server/src/ctx.rs
+index 151defe..72dcf6a 100644
+--- a/app/buck2_server/src/ctx.rs
++++ b/app/buck2_server/src/ctx.rs
+@@ -898,6 +898,7 @@ impl DiceUpdater for DiceCommandUpdater<'_, '_> {
+         &self,
+         mut ctx: DiceTransactionUpdater,
+         early_timings: &mut EarlyCommandTimingBuilder,
++        others_running: bool,
+     ) -> buck2_error::Result<(DiceTransactionUpdater, UserComputationData, SyncOutcome)> {
+         let existing_state = ctx.existing_state().await.clone();
+         let (cells_and_configs, external_config_selection) = self
+@@ -1011,6 +1012,12 @@ impl DiceUpdater for DiceCommandUpdater<'_, '_> {
+ 
+         early_timings.start_span(FILE_WATCHER_WAIT.to_owned());
+         let (ctx, mergebase, outcome) = match &self.cmd_ctx.base_context.repo().file_watcher {
++            // The parent is mid-build, on the files as of its own sync. Join it there: an edit made
++            // since then is for the next command to notice. A process that outlived the action that
++            // started it has no parent to join, and syncs as usual.
++            Some(_) if others_running && self.cmd_ctx.is_nested_invocation() => {
++                (ctx, Mergebase::default(), SyncOutcome::Incremental)
++            }
+             Some(file_watcher) => file_watcher.sync(ctx).await?,
+             // No watcher (`--no-buckd`): this command is the daemon's only one, reading the tree
+             // as its own fresh snapshot. The unique baseline keeps file ops from reusing state

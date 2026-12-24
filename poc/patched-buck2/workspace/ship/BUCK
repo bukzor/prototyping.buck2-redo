@@ -1,0 +1,6 @@
+[genrule(
+    name = command + ".txt",
+    srcs = ["ship"],
+    out = command + ".txt",
+    cmd = "$SRCDIR/ship {} --help > $OUT".format(command),
+) for command in ["deploy", "rollback"]]

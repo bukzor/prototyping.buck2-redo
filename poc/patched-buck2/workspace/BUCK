@@ -1,0 +1,4 @@
+export_file(
+    name = "bin/buck2-redo-ifchange",
+    visibility = ["PUBLIC"],
+)

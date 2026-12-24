@@ -1,0 +1,9 @@
+#!/bin/bash
+# Usage: buck2-redo-ifchange TARGET...
+#
+# From inside a redo() rule: build the targets, print the paths of their outputs,
+# ordered by label, and rerun the rule when any of those outputs changes.
+set -euo pipefail
+
+bin/buck2 build "$@" --show-full-simple-output < /dev/null
+printf '%s\n' "$@" >> "$DISCOVERED_TARGETS"

@@ -1,0 +1,7 @@
+load("//:page.bzl", "page")
+
+page(
+    name = "guide.md",
+    src = "guide.md.in",
+    may_include = ["//help:all.txt", "//ship:deploy.txt", "//ship:rollback.txt"],
+)

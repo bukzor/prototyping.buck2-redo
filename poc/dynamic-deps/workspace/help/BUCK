@@ -1,0 +1,8 @@
+load("//:page.bzl", "page")
+
+page(
+    name = "all.txt",
+    src = "//ship:all.in",
+    may_include = ["//ship:deploy.txt", "//ship:rollback.txt"],
+    visibility = ["PUBLIC"],
+)

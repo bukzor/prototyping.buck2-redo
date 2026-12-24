@@ -1,0 +1,39 @@
+load(":defs.bzl", "consumer", "fact", "fact_doc")
+
+# Relative to the project root, where actions run.
+HOST = "../out-of-tree/host"
+
+OS_RELEASE_SCRIPT = 'cat {}/etc/os-release > "$1"'.format(HOST)
+WHICH_SCRIPT = '{ PATH="$FACT_PATH" command -v powershell.exe || echo absent; } > "$1"'
+
+# --- Baselines: host reads with no invalidation channel (expected stale) -----
+fact(name = "os_release_naive", script = OS_RELEASE_SCRIPT)
+
+fact(
+    name = "powershell_naive",
+    path = read_config("facts", "path"),
+    script = WHICH_SCRIPT,
+)
+
+# --- os-release, invalidated through the config include -----------------------
+fact(
+    name = "os_release",
+    script = OS_RELEASE_SCRIPT,
+    stamp = repr([
+        read_config("host_os_release", k)
+        for k in ["NAME", "ID", "VERSION_ID", "PRETTY_NAME", "HOME_URL", "BUG_REPORT_URL"]
+    ]),
+)
+
+fact_doc(
+    name = "doc",
+    facts = {
+        "os_release": ":os_release",
+        "powershell": ":powershell_naive",
+    },
+)
+
+consumer(name = "listing", doc = ":doc")
+
+# Do local actions inherit the daemon's environment?
+fact(name = "env_probe", script = 'printf %s "$HOME" > "$1"')

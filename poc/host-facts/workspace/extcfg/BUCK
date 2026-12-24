@@ -1,0 +1,15 @@
+load("//facts:defs.bzl", "fact")
+
+# Invalidated through an include in ~/.buckconfig.d/ (external config, which
+# Buck2 re-parses on every command). Only `key = value` files can come this way.
+fact(
+    name = "os_version",
+    script = 'printf %s "$FACT_STAMP" > "$1"',
+    stamp = read_config("host_os_release_ext", "VERSION_ID", "unset"),
+)
+
+fact(
+    name = "os_id",
+    script = 'printf %s "$FACT_STAMP" > "$1"',
+    stamp = read_config("host_os_release_ext", "ID", "unset"),
+)

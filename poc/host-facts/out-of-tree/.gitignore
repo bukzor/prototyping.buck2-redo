@@ -1,0 +1,2 @@
+# daemon state from running with HOME=fakehome
+/fakehome/.buck

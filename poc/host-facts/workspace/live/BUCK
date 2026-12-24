@@ -1,0 +1,43 @@
+load("//facts:defs.bzl", "consumer", "fact_doc", "fact_src", "tick")
+
+# Relative to the project root, where actions run.
+HOST = "../out-of-tree/host"
+
+# The in-project file the tick rewrites. glob() so a fresh checkout (no stamp
+# yet) still builds; the first tick creates it.
+STAMP = glob(["tick.stamp"])
+
+# Every fact lists the stamp (so it re-runs when the stamp changes) and the
+# tick's constant output (so building any fact also runs the tick, keeping the
+# cycle going whichever fact a command happens to need).
+ALWAYS = STAMP + [":tick"]
+
+tick(name = "tick", srcs = STAMP, stamp_path = "live/tick.stamp")
+
+fact_src(
+    name = "os_release",
+    srcs = ALWAYS,
+    script = 'cat {}/etc/os-release > "$1"'.format(HOST),
+)
+
+fact_src(
+    name = "powershell",
+    srcs = ALWAYS,
+    path = read_config("facts", "path"),
+    script = '{ PATH="$FACT_PATH" command -v powershell.exe || echo absent; } > "$1"',
+)
+
+fact_doc(
+    name = "doc",
+    facts = {
+        "os_release": ":os_release",
+        "powershell": ":powershell",
+    },
+)
+
+consumer(name = "listing", doc = ":doc")
+
+# A consumer of one fact only: shows invalidation is per fact.
+fact_doc(name = "os_doc", facts = {"os_release": ":os_release"})
+
+consumer(name = "os_listing", doc = ":os_doc")

@@ -1,0 +1,7 @@
+load("//facts:defs.bzl", "fact_src")
+
+fact_src(
+    name = "dotdot_input",
+    srcs = ["../../../out-of-tree/host/etc/os-release"],
+    script = "true",
+)

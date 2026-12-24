@@ -1,0 +1,8 @@
+/buck-out
+# rewritten by every build
+/live/tick.stamp
+# written by ../demo.sh
+/.buckconfig.local
+# symlinks out of the project, written by ../demo.sh
+/ext/os-release
+/ext/bin1

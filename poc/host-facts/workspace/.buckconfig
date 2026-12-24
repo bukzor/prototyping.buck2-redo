@@ -1,0 +1,24 @@
+[cells]
+root = .
+
+[buildfile]
+name = BUCK
+
+[build]
+execution_platforms = root//platforms:platforms
+
+[buck2]
+file_watcher = notify
+
+# --- Experiment: a host file entering through config (FAILS: goes stale) -----
+# The include is honored, but this file is a project file: Buck2 re-parses it
+# (and so re-reads the include) only when the file watcher reports that
+# .buckconfig itself changed. See README.md, channel C2.
+# The include needs an absolute path (a relative one may not leave the project),
+# so ../demo.sh writes it to .buckconfig.local:
+#   [host_os_release]
+#   <file:/.../out-of-tree/host/etc/os-release>
+
+# The PATH dirs the facts look in (stand-ins outside the project root).
+[facts]
+path = ../out-of-tree/host/bin1:../out-of-tree/host/bin2

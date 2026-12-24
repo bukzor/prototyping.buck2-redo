@@ -1,0 +1,7 @@
+load("//facts:defs.bzl", "fact_src")
+
+fact_src(
+    name = "abs_input",
+    srcs = ["/etc/os-release"],
+    script = "true",
+)

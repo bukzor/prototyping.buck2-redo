@@ -1,0 +1,5 @@
+#!/bin/bash
+# Run the pinned buck2. No wrapper logic: that is the point of this POC.
+set -euo pipefail
+
+exec "$(mise which buck2)" "$@"

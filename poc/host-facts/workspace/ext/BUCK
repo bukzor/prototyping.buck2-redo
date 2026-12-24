@@ -1,0 +1,14 @@
+load("//facts:defs.bzl", "fact_src")
+
+fact_src(
+    name = "os_release_symlink",
+    srcs = ["os-release"],
+    script = 'cat ext/os-release > "$1"',
+)
+
+fact_src(
+    name = "powershell_symlink",
+    srcs = ["bin1"],
+    path = "ext/bin1",
+    script = '{ PATH="$FACT_PATH" command -v powershell.exe || echo absent; } > "$1"',
+)

@@ -3,12 +3,11 @@
 ```
 mise.toml pyproject.toml uv.lock   pinned tools, and pytest settings
 project.py                         test harness, shared by the POCs
-bin/buck2                          wrapper that supplies the time
 poc/<name>/
   README.md                        the question, the answer, how to try it
   *_test.py
   workspace/                       a buck2 project: .buckroot, .buckconfig, ...
-    bin/buck2                      symlink to the wrapper; the harness runs it
+    bin/buck2                      wrapper that the harness runs
   out-of-tree/                     optional: files outside that project
 ```
 
@@ -18,12 +17,10 @@ A single project at the top of the repo would contain `out-of-tree/`, and so
 could not show what happens to files outside a project. Separate projects also
 have separate daemons and config.
 
-The cost is that one project cannot simply `load()` another's `.bzl` files.
-`now.txt` and `external.bzl` therefore live in `poc/external-deps/workspace/`.
-Ways for a second POC to use them:
+A POC that needs another's code, such as its wrapper or a `.bzl` file, copies it.
 
-- a symlink, or a cell pointing at a shared directory: neither has been tried
-- a copy: certain to work, and drifts
+> [!@bukzor] 2026-12-23, sensatim: leave shared bits copied, unless they're
+> guaranteed to be used by all future POCs.
 
 ## Adding a POC
 

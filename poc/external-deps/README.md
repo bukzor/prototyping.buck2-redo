@@ -116,6 +116,6 @@ These are from one 12-core WSL2 machine. `benchmark.py` reproduces them.
 
 [redo]: https://redo.readthedocs.io/
 [mise]: https://mise.jdx.dev/
-[wrapper]: ../../bin/buck2
+[wrapper]: workspace/bin/buck2
 [build]: workspace/BUCK
 [external]: workspace/external.bzl

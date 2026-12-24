@@ -1,0 +1,69 @@
+"""Render a page, building whatever it includes.
+
+    buck2 bxl //page.bxl:main -- --page guide/guide.md.in
+
+Each `{{include TARGET}}` line becomes the content of that target's output, which
+may have includes of its own. No BUCK file need say what a page includes.
+"""
+
+def _expand(actions, name, src, out, seen, scripts):
+    """Render src to out. Outputs along the way are named under `name`."""
+    wanted = actions.declare_output(name, "wanted")
+    actions.run(
+        [scripts.scan, wanted.as_output(), src],
+        category = "scan",
+        identifier = name,
+    )
+    actions.dynamic_output_new(_render(
+        name = name,
+        out = out,
+        scripts = scripts,
+        seen = seen,
+        src = src,
+        wanted = wanted,
+    ))
+
+def _render_impl(bxl_ctx, name, out, scripts, seen, src, wanted):
+    actions = bxl_ctx.bxl_actions().actions
+    files = []
+    for i, label in enumerate(wanted.read_string().splitlines()):
+        if label in seen:
+            fail("include cycle: " + " -> ".join(seen + [label]))
+
+        # build() is not available here, but analysis() is. It gives the target's
+        # outputs, and using those as inputs is enough to have them built.
+        target = bxl_ctx.configured_targets(label)
+        page = bxl_ctx.analysis(target).providers()[DefaultInfo].default_outputs[0]
+
+        file = actions.declare_output(name, "{}.txt".format(i))
+        _expand(actions, "{}/{}".format(name, i), page, file.as_output(), seen + [label], scripts)
+        files.append(file)
+    actions.run([scripts.render, out, src, files], category = "render", identifier = name)
+    return []
+
+_render = bxl.dynamic_actions(
+    impl = _render_impl,
+    attrs = {
+        "name": dynattrs.value(str),
+        "out": dynattrs.output(),
+        "scripts": dynattrs.value(struct),
+        "seen": dynattrs.value(list[str]),
+        "src": dynattrs.value(Artifact),
+        # Read before the impl runs, so that it can look up what the page includes.
+        "wanted": dynattrs.artifact_value(),
+    },
+)
+
+def _main(ctx):
+    actions = ctx.bxl_actions().actions
+    out = actions.declare_output("page.md")
+
+    # As source files, not strings, so that changing a script renders again.
+    scripts = struct(render = ctx.fs.source("bin/render"), scan = ctx.fs.source("bin/scan"))
+    _expand(actions, "page", ctx.fs.source(ctx.cli_args.page), out.as_output(), [], scripts)
+    ctx.output.print(ctx.output.ensure(out))
+
+main = bxl_main(
+    impl = _main,
+    cli_args = {"page": cli_args.string()},
+)

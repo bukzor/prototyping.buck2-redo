@@ -23,9 +23,10 @@ have dependencies that a query cannot see.
 - [#1287][1287], loading any file as TOML, raised the same worry. An allowlist in
   buckconfig, empty by default, answered it. It is still open.
 
-Finding dependencies during a build conflicts with this by nature. The options are
-to stay in BXL, whose actions belong to no target, or to declare the candidates,
-as [dynamic-deps][dynamic-deps] does.
+A declared bound can satisfy this: queries need everything a target might depend on,
+not exactly what it uses. See [finding dependencies][finding]. Their [change
+detector][btd] already accepts patterns as dependencies, in an attribute named
+`ci_deps`.
 
 ## Remote execution
 
@@ -51,4 +52,5 @@ on GitHub, with a `Merged` label.
 [710]: https://github.com/meta/buck2/issues/710
 [55]: https://github.com/meta/buck2/issues/55
 [1287]: https://github.com/meta/buck2/pull/1287
-[dynamic-deps]: ../../poc/dynamic-deps/README.md
+[finding]: finding-dependencies.md
+[btd]: https://github.com/facebookincubator/buck2-change-detector

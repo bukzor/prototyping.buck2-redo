@@ -1,0 +1,16 @@
+load("//:redo.bzl", "redo")
+
+redo(
+    name = "redo",
+    srcs = glob(["**"], exclude = ["BUCK"]),
+    visibility = ["PUBLIC"],
+)
+
+# Ordinary targets, which know nothing of redo.
+[genrule(
+    name = command + ".txt",
+    srcs = ["ship"],
+    out = command + ".txt",
+    cmd = "$SRCDIR/ship {} --help > $OUT".format(command),
+    visibility = ["PUBLIC"],
+) for command in ["deploy", "rollback"]]

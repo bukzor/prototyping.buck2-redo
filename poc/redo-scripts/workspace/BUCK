@@ -1,0 +1,4 @@
+[export_file(
+    name = script,
+    visibility = ["PUBLIC"],
+) for script in ["bin/attempt", "bin/redo-ifchange"]]

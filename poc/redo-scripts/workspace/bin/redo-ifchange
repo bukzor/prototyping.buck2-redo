@@ -1,0 +1,21 @@
+#!/bin/bash
+# Usage: redo-ifchange PATH...
+#
+# Succeed if the calling script was given every PATH. If not, ask for the others, and
+# fail. The script will run again from the start, with them.
+set -euo pipefail
+
+command=${0##*/}
+if [[ $command != redo-ifchange ]]; then
+  echo "$command is not supported" | tee "$REDO_REFUSED" >&2
+  exit 1
+fi
+(($#)) || exit 0
+
+paths=$(realpath -ms --relative-base="$REDO_TREE" -- "$@")
+missing=$(grep -vxFf "$REDO_GIVEN" <<< "$paths" || (($? == 1)))
+[[ $missing ]] || exit 0
+# Only the first request counts. After it, a script that goes on may ask for nonsense.
+set -o noclobber
+echo "$missing" > "$REDO_ASKED"
+exit 1

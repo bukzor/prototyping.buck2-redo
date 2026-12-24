@@ -1,0 +1,8 @@
+load("//:redo.bzl", "redo")
+
+redo(
+    name = "redo",
+    srcs = glob(["**"], exclude = ["BUCK"]),
+    visibility = ["PUBLIC"],
+    deps = ["//ship:deploy.txt", "//ship:redo", "//ship:rollback.txt"],
+)

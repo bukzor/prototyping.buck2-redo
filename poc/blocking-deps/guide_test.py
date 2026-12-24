@@ -14,6 +14,8 @@ GUIDE = "root//guide:guide.md"
 DEPLOY = "root//ship:deploy.txt"
 ROLLBACK = "root//ship:rollback.txt"
 
+EXPORT_RENDER = 'export_file(name="render", visibility=["PUBLIC"])\n'
+
 
 @pytest.fixture
 def project(tmp_path: Path) -> Iterator[Project]:
@@ -126,6 +128,25 @@ class WhenAnIncludeCannotBeBuilt:
         assert project.output(GUIDE) == "ship deploy [--force]\n"
 
 
+class WhenPagesIncludeEachOther:
+    @pytest.mark.parametrize("length", [1, 2, 3])
+    def it_reports_the_cycle(self, project: Project, length: int):
+        rules = "".join(
+            f'redo(name="{i}", script="//guide:render", srcs=["{i}.in"])\n'
+            for i in range(length)
+        )
+        project.write_package("loop", f'load("//:redo.bzl", "redo")\n{rules}')
+        for i in range(length):
+            page = project.workspace / f"loop/{i}.in"
+            _ = page.write_text(f"{{{{include //loop:{(i + 1) % length}}}}}\n")
+        guide = project.workspace / "guide/BUCK"
+        _ = guide.write_text(guide.read_text() + EXPORT_RENDER)
+
+        result = project.run("timeout", "20", "bin/buck2", "build", "//loop:0")
+        assert result.returncode not in (0, 124), result.stderr
+        assert "dependency cycle: root//loop:" in result.stderr
+
+
 class DescribeNestedBuild:
     def it_is_refused_if_its_config_differs(self, project: Project):
         project.write_package(
@@ -143,7 +164,7 @@ class DescribeNestedBuild:
 
 
 @pytest.mark.parametrize(
-    "script", ["bin/redo", "bin/buck2-redo-ifchange", "guide/render", "ship/ship"]
+    "script", ["bin/buck2", "bin/redo", "guide/render", "ship/ship"]
 )
 def test_shellcheck(script: str):
     _ = subprocess.run(["shellcheck", POC / "workspace" / script], check=True)

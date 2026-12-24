@@ -7,8 +7,8 @@
     )
 
 runs `render guide.md.in > guide.md` from the project root. The script may call
-`bin/buck2-redo-ifchange TARGET` at any point. That builds the target, prints
-its path, and records it. The script reruns when its declared inputs change, or
+`bin/buck2-redo-ifchange TARGET...` at any point. That builds the targets,
+prints their paths, and records them. The script reruns when its declared inputs change, or
 the content of anything it recorded last time.
 """
 
@@ -28,7 +28,10 @@ def _redo_impl(ctx):
         category = "redo",
         # Changes on every build, so the action runs on every build. A nested
         # build must be given the same time, or buck2 refuses it.
-        env = {"NOW": ctx.attrs.now},
+        env = {
+            "NOW": ctx.attrs.now,
+            "REDO_TARGET": str(ctx.label.raw_target()),
+        },
         local_only = True,
         # The digests of the declared inputs.
         metadata_env_var = "REDO_INPUTS",

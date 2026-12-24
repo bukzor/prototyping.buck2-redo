@@ -1,12 +1,85 @@
-#!/bin/bash
-# Usage: buck2-redo-ifchange TARGET
-#
-# From inside a redo() rule: build the target, print the path of its output, and
-# rerun the rule when that output changes.
-set -euo pipefail
+#!/usr/bin/env python3
+"""Usage: buck2-redo-ifchange TARGET...
 
-target="$1"
-path="$(bin/buck2 build "$target" --show-full-simple-output < /dev/null)"
-digest="$(sha256sum < "$path")"
-echo "${digest%% *} $target" >> "$REDO_RECORD"
-echo "$path"
+From inside a redo() rule: build the targets, print the paths of their outputs,
+ordered by label, and rerun the rule when any of those outputs changes.
+"""
+
+import sys
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from hashlib import sha256
+from os import environ, getpid
+from pathlib import Path
+from subprocess import DEVNULL, PIPE, run
+
+# What each running process is waiting for: files named by pid.
+WAITS = Path("buck-out/redo-waits")
+
+
+def find_cycle(start: str, waits: Mapping[str, Iterable[str]]) -> Sequence[str]:
+    """A path from start back to itself, or nothing."""
+    paths = [[start]]
+    seen: set[str] = set()
+    for path in paths:
+        for target in waits.get(path[-1], ()):
+            if target == start:
+                return [*path, target]
+            elif target not in seen:
+                seen.add(target)
+                paths.append([*path, target])
+    return []
+
+
+def load_waits() -> Mapping[str, Iterable[str]]:
+    waits: dict[str, list[str]] = {}
+    for file in WAITS.glob("[0-9]*"):
+        try:
+            waiter, *targets = file.read_text().split()
+        except FileNotFoundError:  # it just finished
+            continue
+        if Path("/proc", file.name).exists():
+            waits.setdefault(waiter, []).extend(targets)
+    return waits
+
+
+@contextmanager
+def announce_wait(waiter: str, targets: Iterable[str]) -> Iterator[None]:
+    WAITS.mkdir(exist_ok=True)
+    file = WAITS / str(getpid())
+    partial = file.with_name(f"partial.{file.name}")
+    _ = partial.write_text("\n".join([waiter, *targets]))
+    _ = partial.rename(file)
+    try:
+        yield
+    finally:
+        file.unlink()
+
+
+def build(targets: Iterable[str]) -> Mapping[str, Path]:
+    command = ["bin/buck2", "build", *targets, "--show-full-output"]
+    result = run(command, stdin=DEVNULL, stdout=PIPE, text=True)
+    if result.returncode != 0:
+        sys.exit(result.returncode)
+    lines = (line.split(" ", 1) for line in result.stdout.splitlines())
+    return {label: Path(path) for label, path in lines}
+
+
+def main():
+    waiter = environ["REDO_TARGET"]
+    cell = waiter.partition("//")[0]
+    targets = [cell + t if t.startswith("//") else t for t in sys.argv[1:]]
+    with announce_wait(waiter, targets):
+        # Announce first: of two processes that complete a cycle, one must see it.
+        cycle = find_cycle(waiter, load_waits())
+        if cycle:
+            sys.exit("dependency cycle: " + " -> ".join(cycle))
+        outputs = build(targets)
+    with open(environ["REDO_RECORD"], "a") as record:
+        for label, path in outputs.items():
+            _ = record.write(f"{sha256(path.read_bytes()).hexdigest()} {label}\n")
+            print(path)
+
+
+if __name__ == "__main__":
+    main()

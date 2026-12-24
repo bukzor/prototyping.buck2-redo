@@ -1,4 +1,4 @@
-"""Usage: python benchmark.py
+"""Usage: PYTHONPATH=. python poc/external-deps/benchmark.py
 
 Time builds that depend on a 300 MB outside file, for each way of tracking it.
 """
@@ -10,6 +10,7 @@ from time import perf_counter
 
 from project import Project, copy_project
 
+POC = Path(__file__).parent
 SIZE = 300_000_000
 ROUNDS = 7
 
@@ -44,7 +45,7 @@ def milliseconds(project: Project, target: str, path: Path, touch: bool):
 
 
 def main():
-    with TemporaryDirectory() as root, copy_project(Path(root)) as project:
+    with TemporaryDirectory() as root, copy_project(POC, Path(root)) as project:
         path = project.outside / "big"
         with path.open("wb") as big:
             _ = big.truncate(SIZE)

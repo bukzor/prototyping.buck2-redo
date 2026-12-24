@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from project import REPO, Project, copy_project
+from project import Project, copy_project
+
+POC = Path(__file__).parent
 
 NOW = "root//:now.txt"
 HOURLY = "root//:hourly.txt"
@@ -24,7 +26,7 @@ STAMP_STAT = "root//probe:stamp.stat"
 
 @pytest.fixture
 def project(tmp_path: Path) -> Iterator[Project]:
-    with copy_project(tmp_path) as project:
+    with copy_project(POC, tmp_path) as project:
         yield project
 
 
@@ -216,4 +218,4 @@ class DescribeWrapper:
         assert "sentinel" in output
 
     def it_passes_shellcheck(self):
-        _ = subprocess.run(["shellcheck", REPO / "workspace/bin/buck2"], check=True)
+        _ = subprocess.run(["shellcheck", POC / "workspace/bin/buck2"], check=True)

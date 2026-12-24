@@ -11,8 +11,9 @@ package = false
 
 [tool.pytest.ini_options]
 # Not $TMPDIR: buck2 cannot include a config file whose path contains "=".
-addopts = "--numprocesses=4 --basetemp=.pytest_tmp"
+addopts = "--numprocesses=4 --basetemp=.pytest_tmp --import-mode=importlib"
 pythonpath = ["."]
 python_classes = ["Describe*", "When*", "Test*"]
 python_functions = ["it_*", "test_*"]
-testpaths = ["rebuilds_test.py"]
+# Not just "poc": buck-out holds a copy of the prelude, which pytest would search.
+testpaths = ["poc/*/*_test.py"]

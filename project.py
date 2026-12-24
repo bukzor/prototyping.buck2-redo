@@ -1,4 +1,4 @@
-"""A disposable copy of this repo's buck2 project, with its own daemon."""
+"""A disposable copy of one POC's buck2 project, with its own daemon."""
 
 import subprocess
 from collections.abc import Iterator, Mapping
@@ -58,9 +58,8 @@ class Project:
 
 
 @contextmanager
-def copy_project(root: Path) -> Iterator[Project]:
-    for name in ("workspace", "out-of-tree"):
-        _ = copytree(REPO / name, root / name, ignore=ignore_patterns("buck-out"))
+def copy_project(poc: Path, root: Path) -> Iterator[Project]:
+    _ = copytree(poc, root, ignore=ignore_patterns("buck-out"), dirs_exist_ok=True)
     _ = copy(REPO / "mise.toml", root)
     project = Project(root)
     try:

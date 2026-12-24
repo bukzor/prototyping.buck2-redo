@@ -43,6 +43,14 @@ content. Declare it with `has_content_based_path = False` to find it again.
   containing `=` breaks them. This is why the tests avoid `$TMPDIR`.
 - An include whose path starts with `../` is refused. An absolute one works.
 
+## Dynamic actions
+
+- One target's actions may depend on each other in any order found during the
+  build. A cycle is reported, but by target and number, not by output name.
+- Targets may not form a cycle, even when their actions do not.
+- A dynamic action can create another, so a rule can rerun a script with more
+  inputs until it asks for nothing more. Tried by hand.
+
 ## BXL
 
 - In `bxl.dynamic_actions`, `analysis()` gives any target's outputs. Using them

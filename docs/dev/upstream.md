@@ -12,6 +12,8 @@ proposing if it removes one of that POC's limits, or stands on its own.
 
 > [!DRAFT] 2026-12-24: open drafts inside `bukzor/buck2`, against its own
 > `main`. Buck2's maintainers can see a draft opened on their repo.
+> Do not link to their issues in commit messages or descriptions either: GitHub shows
+> the link on the issue, even from a fork.
 
 ## What the maintainers protect
 

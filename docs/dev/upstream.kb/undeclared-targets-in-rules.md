@@ -6,13 +6,13 @@ status: drafted
 
 Ordinary targets could then depend on what [bxl-deps][bxl-deps] can already build.
 [found-deps][found-deps] is a working prototype: a new `dynattrs.dep()`, bounded by
-the target's `within_view`. It is the only candidate that gives ordinary targets
-real discovery and fits remote execution.
+the target's `within_view`. It fits remote execution.
 
-The next step is a question, not code: [the draft][question]. It meets the objection
-in `../upstream.md` head on. The bound is the answer to it: the maintainers'
-[change detector][btd] already treats patterns in `ci_deps` as dependencies. The
-prototype's author put its chances at 1 in 10.
+**Do not send it as it is.** Speed does not justify it: a declared list of 10,000
+candidates [costs almost nothing][finding]. We found nobody who needs more than such a
+list. And [lazy dependencies][lazy] would fix the list's other faults without
+hiding anything from queries. If anything is asked upstream, ask about those, not [the
+question drafted here][question].
 
 Giving rules BXL's own context instead was rejected: it is built from a BXL key,
 and would expose far more.
@@ -20,4 +20,5 @@ and would expose far more.
 [bxl-deps]: ../../../poc/bxl-deps/README.md
 [found-deps]: ../../../poc/found-deps/README.md
 [question]: ../../../poc/found-deps/question.md
-[btd]: https://github.com/facebookincubator/buck2-change-detector
+[finding]: ../finding-dependencies.md
+[lazy]: lazy-dependencies.md

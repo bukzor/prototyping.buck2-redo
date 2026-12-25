@@ -63,7 +63,7 @@ holds its script.
 - Every action has its complete inputs before it starts, so remote execution should work.
   That is a guess: it was not tested.
 - With the patch, all dynamic actions run differently, not just these. A port of it to
-  buck2's `main` changed no result in buck2's own tests, nor speed or memory: see the
+  buck2's `main` changed no result in the related tests, nor speed or memory: see the
   [draft][draft]. This version was only compared on 91 commands.
 - The limits of [`redo-scripts`][redo-scripts] apply too, except that `default` scripts
   work.

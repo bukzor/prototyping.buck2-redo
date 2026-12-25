@@ -22,7 +22,7 @@ upstream's `main`:
 - Queries lose nothing: the new target can use only what the dynamic action was given.
 - The refusal is in buck2's first public commit, with no reason. BXL's dynamic actions
   already allow it.
-- It broke nothing we could find: buck2's unit tests and 867 of its end-to-end tests gave the
+- It broke nothing we could find: the unit tests of 7 crates and 867 end-to-end tests gave the
   same results with and without it, and so did speed and memory. The draft has the numbers.
 - Others want it. On [#290][290], generating Rust targets from Cargo files, a user asked
   in 2024 whether there is a special reason for the refusal. Nobody answered. The author of

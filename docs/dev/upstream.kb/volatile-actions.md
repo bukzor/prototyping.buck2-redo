@@ -15,8 +15,8 @@ with the patched buck2, and it worked. It also replaces the clock that the wrapp
 action in [host-facts][host-facts] that rewrites its own input. It does not find
 dependencies.
 
-This is the one code change with encouragement: on [#573][573] a commenter
-proposes this API and calls the mood "basically positive. Just needs someone to go
+This is the one code change with encouragement: on [#573][573] Jakob
+Degen, a core developer, proposes this API and calls the mood "basically positive. Just needs someone to go
 and write some code". bukzor approved a [comment][comment] there, posted on
 2026-12-25, to agree on the design before offering code. No pull request is open
 upstream; the comment links to the draft.

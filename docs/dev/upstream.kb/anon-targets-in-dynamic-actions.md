@@ -30,9 +30,10 @@ upstream's `main`:
 
 **Against it:**
 
-- On [#615][615], a maintainer would "prefer that you didn't" share work through anonymous
+- On [#615][615], Jakob Degen would "prefer that you didn't" share work through anonymous
   targets, and would make such patterns unnecessary by merging identical actions instead.
-  That was about one program built in many configurations.
+  That was about one program built in many configurations. He has the most commits in the
+  code that this changes, so expect him to review it.
 - Every dynamic action would run in a different evaluator, and be cancelled differently.
 - It makes work that queries cannot see easier to do, though they still see all it can use.
 

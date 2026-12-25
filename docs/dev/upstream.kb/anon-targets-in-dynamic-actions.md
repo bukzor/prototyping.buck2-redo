@@ -1,5 +1,5 @@
 ---
-status: drafted
+status: sent
 draft: https://github.com/bukzor/buck2/pull/3
 ---
 
@@ -37,9 +37,11 @@ upstream's `main`:
 - Every dynamic action would run in a different evaluator, and be cancelled differently.
 - It makes work that queries cannot see easier to do, though they still see all it can use.
 
-**Before sending:** ask on #290 first. Not tested: remote execution, macOS, Windows, a
+**Sent:** bukzor approved a [question][question] on #290, posted on 2026-12-25. It links to the
+draft. If nobody objects, or nobody answers in about two weeks, open the pull request. Not tested: remote execution, macOS, Windows, a
 release build, or a real project.
 
 [found-outputs]: ../../../poc/found-outputs/README.md
 [290]: https://github.com/meta/buck2/issues/290
+[question]: https://github.com/meta/buck2/issues/290#issuecomment-8060201202
 [615]: https://github.com/meta/buck2/issues/615

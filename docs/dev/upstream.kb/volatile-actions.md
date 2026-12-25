@@ -1,6 +1,6 @@
 ---
 status: sent
-draft: https://github.com/bukzor/buck2/pull/2
+draft: https://github.com/bukzor/buck2/pull/4
 ---
 
 # `volatile = True` on `ctx.actions.run`

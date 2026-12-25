@@ -50,9 +50,17 @@ This is from reading the source. No POC has run against a remote backend.
 
 ## Sending a change
 
+Their [`AGENTS.md`][agents] says how to write commit messages and docs. A script checks one
+rule: at most 150 words before a line that starts with `**Extra:**`.
+
+After posting, run `upstream-replies add` with the issue's URL, and bukzor's shell will say
+when it moves. It takes a pull request as `/issues/NUMBER`. To look without marking replies
+as read, use `gh api`: a plain `upstream-replies` marks every thread as read.
+
 Meta requires a signed contributor agreement. Merged pull requests show as closed
 on GitHub, with a `Merged` label.
 
+[agents]: https://github.com/meta/buck2/blob/main/AGENTS.md
 [redo-scripts]: ../../poc/redo-scripts/README.md
 [anon]: https://buck2.build/docs/rule_authors/anon_targets/
 [710]: https://github.com/meta/buck2/issues/710

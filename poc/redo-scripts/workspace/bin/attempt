@@ -1,30 +1,41 @@
 #!/bin/bash
-# Usage: attempt OUT ASKED REDO_IFCHANGE SCRIPT TARGET [PATH FILE]...
+# Usage: attempt OUT ASKED USED NAMES REDO_IFCHANGE SCRIPT TARGET [PATH FILE]...
 #
-# Run a .do script in a directory that holds only the given files, each at its PATH.
-# If it asks for others, list them in ASKED, whatever else it did.
+# Run a .do script in a directory that holds the given files, each at its PATH, and an
+# unreadable file for each other line of NAMES. `redo-ifchange` replaces those that are
+# sources, and lists them in USED. If the script asks for others, list them in ASKED,
+# whatever else it did.
 set -euo pipefail
 
-root=$PWD out=$1 asked=$2 redo_ifchange=$3 script=$4 target=$5
-shift 5
+if ((EUID == 0)); then
+  echo >&2 'redo scripts cannot run as root, which can read files that they did not ask for'
+  exit 1
+fi
+
+root=$PWD out=$1 asked=$2 used=$3 names=$4 redo_ifchange=$5 script=$6 target=$7
+shift 7
 
 mkdir -p "$BUCK_SCRATCH_PATH"
 scratch=$(cd "$BUCK_SCRATCH_PATH" && pwd -P)
 export REDO_TREE=$scratch/tree REDO_GIVEN=$scratch/given REDO_ASKED=$scratch/asked
-export REDO_REFUSED=$scratch/refused
+export REDO_REFUSED=$scratch/refused REDO_NAMES=$root/$names REDO_ROOT=$root
+export REDO_USED=$scratch/used
+export GIT_CEILING_DIRECTORIES=$scratch
 
 mkdir "$scratch/bin"
-for command in redo redo-{always,ifchange,ifcreate,stamp}; do
-  cp -L "$redo_ifchange" "$scratch/bin/$command"
-done
+tee "$scratch"/bin/redo{,-always,-ifchange,-ifcreate,-stamp} < "$redo_ifchange" > /dev/null
+chmod +x "$scratch"/bin/*
 export PATH=$scratch/bin:$PATH
 
+make_parent() {
+  [[ -d ${1%/*} ]] || mkdir -p "${1%/*}"
+}
 place() {  # a copy, so that a script cannot change the original
-  local to=$REDO_TREE/$2
-  [[ -d ${to%/*} ]] || mkdir -p "${to%/*}"
-  cp -RL "$1" "$to"
+  make_parent "$REDO_TREE/$2"
+  cp -RL "$1" "$REDO_TREE/$2"
 }
 : > "$REDO_GIVEN"
+: > "$REDO_USED"
 while (($#)); do
   place "$2" "$1"
   echo "$1" >> "$REDO_GIVEN"
@@ -32,10 +43,26 @@ while (($#)); do
 done
 place "$script" "$target.do"
 
-cd "$(dirname "$REDO_TREE/$target")"
-name=$(basename "$target")
+unreadable=()
+while IFS=$'\t' read -r path _; do
+  if [[ $path != "$target" && ! -e $REDO_TREE/$path ]]; then
+    make_parent "$REDO_TREE/$path"
+    unreadable+=("$REDO_TREE/$path")
+  fi
+done < "$names"
+(
+  umask 777
+  for path in "${unreadable[@]}"; do
+    : > "$path"
+  done
+)
+
+name=${target##*/}
+cd "$REDO_TREE/${target%"$name"}"
+unset OLDPWD
 run=(sh -e "./$name.do")
-if [[ $(head -c2 "$name.do") == '#!' ]]; then
+read -r -n2 start < "$name.do" || :
+if [[ $start == '#!' ]]; then
   chmod +x "$name.do"
   run=("./$name.do")
 fi
@@ -46,8 +73,9 @@ status=0
   status=${PIPESTATUS[0]}
 
 if [[ -e $REDO_ASKED ]]; then
-  cp "$REDO_ASKED" "$root/$asked"
   : > "$root/$out"
+  cp "$REDO_ASKED" "$root/$asked"
+  cp "$REDO_USED" "$root/$used"
   exit
 fi
 cat "$scratch/stderr" >&2
@@ -66,3 +94,4 @@ else
   cp "$scratch/stdout" "$root/$out"
 fi
 : > "$root/$asked"
+cp "$REDO_USED" "$root/$used"  # last, so that it covers all that went into OUT

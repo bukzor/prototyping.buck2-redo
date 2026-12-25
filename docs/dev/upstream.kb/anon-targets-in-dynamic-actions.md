@@ -1,5 +1,6 @@
 ---
-status: prototyping
+status: drafted
+draft: https://github.com/bukzor/buck2/pull/3
 ---
 
 # Let dynamic actions use anonymous targets
@@ -10,9 +11,10 @@ in `app/buck2_dynamic_actions/src/deferred.rs` refuses.
 
 **[A prototype][found-outputs] works.** It runs `default.do` scripts for ordinary targets, with one
 build of `foo.o` shared across packages. All that was missing was a place to wait after the
-function returns, as rules have. It is two commits, of about 90 and 40 changed lines:
+function returns, as rules have. It is two commits, ported to
+upstream's `main`:
 
-1. Evaluate dynamic actions the way rules are. No change in behavior.
+1. Evaluate dynamic actions the way rules are. Same results, but cancelled as rules are.
 2. Let them create anonymous targets.
 
 **For it:**
@@ -20,6 +22,8 @@ function returns, as rules have. It is two commits, of about 90 and 40 changed l
 - Queries lose nothing: the new target can use only what the dynamic action was given.
 - The refusal is in buck2's first public commit, with no reason. BXL's dynamic actions
   already allow it.
+- It broke nothing we could find: buck2's unit tests and 867 of its end-to-end tests gave the
+  same results with and without it, and so did speed and memory. The draft has the numbers.
 - Others want it. On [#290][290], generating Rust targets from Cargo files, a user asked
   in 2024 whether there is a special reason for the refusal. Nobody answered. The author of
   both features had written there that he saw no "fundamental reason not to do it this way".
@@ -30,10 +34,10 @@ function returns, as rules have. It is two commits, of about 90 and 40 changed l
   targets, and would make such patterns unnecessary by merging identical actions instead.
   That was about one program built in many configurations.
 - Every dynamic action would run in a different evaluator, and be cancelled differently.
-- `buck2 debug anon-targets` would miss the new ones.
+- It makes work that queries cannot see easier to do, though they still see all it can use.
 
-**Before sending:** run upstream's own tests, compare speed and memory with stock, and
-ask on #290 first.
+**Before sending:** ask on #290 first. Not tested: remote execution, macOS, Windows, a
+release build, or a real project.
 
 [found-outputs]: ../../../poc/found-outputs/README.md
 [290]: https://github.com/meta/buck2/issues/290

@@ -55,16 +55,16 @@ holds its script.
 - Each package still lists the packages it may ask, in `deps`, and they may not form a
   cycle. In return, `rdeps` finds everything that a source may affect.
 - `uquery` and `cquery` see those packages, not the outputs. `aquery` shows their actions.
-  `buck2 debug anon-targets` misses them.
+  `buck2 debug anon-targets` misses them; later versions of buck2 do not have that command.
 - A script runs again from the start for each round of built files that it asks for.
 - A script that asks for a longer name each time stops when the name is too long, after
   about 120 rounds. If the names never grew, it would not stop (a guess).
 - Nobody can build `//lib:util.o` by name, unless a `BUCK` file has a `redo()` for it.
 - Every action has its complete inputs before it starts, so remote execution should work.
   That is a guess: it was not tested.
-- With the patch, all dynamic actions run differently, not just these. The results of 91
-  commands on buck2's own test projects were the same as before, but its test suite was
-  not run, nor were speed and memory compared.
+- With the patch, all dynamic actions run differently, not just these. A port of it to
+  buck2's `main` changed no result in buck2's own tests, nor speed or memory: see the
+  [draft][draft]. This version was only compared on 91 commands.
 - The limits of [`redo-scripts`][redo-scripts] apply too, except that `default` scripts
   work.
 
@@ -87,6 +87,7 @@ show that it would notice.
 
 [anon]: https://buck2.build/docs/rule_authors/anon_targets/
 [dynamic]: https://buck2.build/docs/rule_authors/dynamic_dependencies/
+[draft]: https://github.com/bukzor/buck2/pull/3
 [found-deps]: ../found-deps/README.md
 [patch]: anon-targets.patch
 [patched]: ../patched-buck2/README.md

@@ -19,7 +19,7 @@ This is the one code change with encouragement: on [#573][573] a commenter
 proposes this API and calls the mood "basically positive. Just needs someone to go
 and write some code". bukzor approved a [comment][comment] there, posted on
 2026-12-25, to agree on the design before offering code. No pull request is open
-upstream, and the comment does not link to the code.
+upstream; the comment links to the draft.
 
 How it works, and why:
 

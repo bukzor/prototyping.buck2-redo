@@ -1,5 +1,5 @@
 ---
-status: drafted
+status: sent
 draft: https://github.com/bukzor/buck2/pull/2
 ---
 
@@ -17,8 +17,9 @@ dependencies.
 
 This is the one code change with encouragement: on [#573][573] a commenter
 proposes this API and calls the mood "basically positive. Just needs someone to go
-and write some code". The draft's description is a comment for that issue, to agree
-on the design before offering code.
+and write some code". bukzor approved a [comment][comment] there, posted on
+2026-12-25, to agree on the design before offering code. No pull request is open
+upstream, and the comment does not link to the code.
 
 How it works, and why:
 
@@ -38,3 +39,4 @@ Not checked: a remote backend, and buck2's full test suite.
 [blocking-deps]: ../../../poc/blocking-deps/README.md
 [host-facts]: ../../../poc/host-facts/README.md
 [573]: https://github.com/meta/buck2/issues/573
+[comment]: https://github.com/meta/buck2/issues/573#issuecomment-8059641603

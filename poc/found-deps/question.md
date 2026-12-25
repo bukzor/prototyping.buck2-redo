@@ -24,7 +24,7 @@ page(
 )
 ```
 
-`buck2 targets --output-attribute within_view` shows the bound without building anything. A target determinator could treat the guide as depending on all of `//ship/...` and `//guide:`. That selects too much, but misses nothing. buck2-change-detector already treats the patterns in `ci_deps` this way. Tools that aren't changed would still miss these dependencies: `rdeps` and `--show-target-hash` do not include them.
+`buck2 targets --output-attribute within_view` shows the bound without building anything. A target determinator could treat the guide as depending on all of `//ship/...` and `//guide:`. That selects too much, but misses nothing. buck2-change-detector already treats the patterns in `ci_deps` this way. Tools that aren't changed would still miss these dependencies: `rdeps` and `--show-target-hash --target-hash-recursive true` do not include them.
 
 **Remote execution.** This should fit, because targets are looked up between actions, never inside one:
 

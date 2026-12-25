@@ -167,16 +167,24 @@ class DescribeTheBound:
 
     def it_is_not_in_the_target_hash(self, project: Project):
         """A tool that compares hashes would not see that the guide has changed."""
+        ordinary = "root//site:ordinary"
+        with (project.workspace / "site/BUCK").open("a") as file:
+            _ = file.write(
+                'genrule(name = "ordinary", out = "out", '
+                'cmd = "cp $(location //ship:deploy.txt) $OUT")\n'
+            )
 
         def hashes():
             args = ("--show-target-hash", "--target-hash-file-mode", "paths_and_contents")
-            out = project.buck2("targets", *args, DEPLOY, GUIDE)
+            args += ("--target-hash-recursive", "true")
+            out = project.buck2("targets", *args, DEPLOY, GUIDE, ordinary)
             return dict(line.split() for line in out.splitlines())
 
         before = hashes()
         edit(project, "ship/ship", "[--force]", "[--dry-run]")
         after = hashes()
         assert before[DEPLOY] != after[DEPLOY]
+        assert before[ordinary] != after[ordinary]
         assert before[GUIDE] == after[GUIDE]
 
 

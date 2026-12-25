@@ -21,6 +21,8 @@ README, buck2 project, and tests or a demo script.
   what an action finds it needs? Yes, but not one to send upstream.
 - [`found-deps`][found-deps]: could a patch let an ordinary rule depend on targets it
   finds during the build? Yes, if it declares where they may be.
+- [`default-scripts`][default-scripts]: can stock buck2 run `default.do` scripts, whose
+  outputs nobody declared? Yes, inside one target, or in a BXL script.
 - [`found-outputs`][found-outputs]: could a target depend on an output that nobody
   declared, as `default.do` allows, and share it? Yes, with a small patch.
 - [`host-facts`][host-facts]: can buck2 alone, with no wrapper, keep facts about
@@ -42,6 +44,7 @@ mise exec -- uv run pytest
 [implied-targets]: poc/implied-targets/README.md
 [patched-buck2]: poc/patched-buck2/README.md
 [found-deps]: poc/found-deps/README.md
+[default-scripts]: poc/default-scripts/README.md
 [found-outputs]: poc/found-outputs/README.md
 [host-facts]: poc/host-facts/README.md
 [mise]: https://mise.jdx.dev/

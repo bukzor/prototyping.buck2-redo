@@ -1,0 +1,41 @@
+#!/bin/bash
+# Usage: redo-ifchange PATH...
+#
+# Make every PATH readable. If the calling script was not given a built one, ask for it,
+# and fail. The script will run again from the start, with that file.
+set -euo pipefail
+
+command=${0##*/}
+if [[ $command != redo-ifchange ]]; then
+  echo "$command is not supported" | tee "$REDO_REFUSED" >&2
+  exit 1
+fi
+(($#)) || exit 0
+
+declare -A given sources
+while IFS= read -r path; do
+  given[$path]=1
+done < "$REDO_GIVEN"
+while IFS=$'\t' read -r path file; do
+  [[ ! $file ]] || sources[$path]=$file
+done < "$REDO_NAMES"
+
+paths=$(realpath -ms --relative-base="$REDO_TREE" -- "$@")
+asked=()
+while IFS= read -r path; do
+  file=${sources[$path]:-}
+  if [[ ${given[$path]:-} ]]; then
+    :
+  elif [[ $file ]]; then
+    echo "$file" >> "$REDO_USED"  # first, so that nothing is read but not listed
+    cp -L "$REDO_ROOT/$file" "$REDO_TREE.$$"
+    mv -f "$REDO_TREE.$$" "$REDO_TREE/$path"
+  else
+    asked+=("$path")
+  fi
+done <<< "$paths"
+((${#asked[@]})) || exit 0
+# Only the first request counts. After it, a script that goes on may ask for nonsense.
+set -o noclobber
+printf '%s\n' "${asked[@]}" > "$REDO_ASKED"
+exit 1

@@ -1,0 +1,12 @@
+# Ordinary targets, which know nothing of redo.
+genrule(
+    name = "index.html",
+    out = "index.html",
+    cmd = "sed 's/^/<p>/' $(location //guide:redo[guide.md]) > $OUT",
+)
+
+genrule(
+    name = "deploy.html",
+    out = "deploy.html",
+    cmd = "sed 's/^/<pre>/' $(location //guide:deploy-help) > $OUT",
+)

@@ -1,0 +1,90 @@
+"""Build the outputs of redo scripts, `default.do` included.
+
+    buck2 bxl //redo.bxl:main -- --path guide/guide.md
+
+A script may ask for any target in the project, by path: `../ship/deploy.txt` is either
+`//ship:deploy.txt`, or a file that the scripts of `//ship:redo` make.
+"""
+
+load(":attempt.bzl", "AskedInfo", "AttemptInfo", "RedoInfo", "attempt_rule", "find_script", "join", "ready")
+
+MAX_ROUNDS = 1000
+
+def _find(ctx, path):
+    """Returns the file at `path`, or else the redo() whose script makes it."""
+    package = path
+    for _ in range(path.count("/") + 1):
+        package = package.rpartition("/")[0]
+        name = path.removeprefix(join(package, ""))
+        label = "//{}:{}".format(package, name)
+        if ctx.target_exists(label):
+            outputs = _analysis(ctx, label).providers()[DefaultInfo].default_outputs
+            if len(outputs) != 1:
+                fail("{} has {} outputs, not one".format(label, len(outputs)))
+            return outputs[0], None
+        label = "//{}:redo".format(package)
+        if ctx.target_exists(label):
+            redo = _analysis(ctx, label).as_dependency()
+            info = redo[RedoInfo]
+            file = info.sources.get(path) or info.built.get(path)
+            if file or find_script(info.scripts, path):
+                return file, None if file else redo
+    fail("nothing makes {}".format(path))
+
+def _analysis(ctx, label):
+    return ctx.analysis(ctx.configured_targets(label))
+
+def _attempt_all(ctx, actions, attempts):
+    """Run one attempt for each of these attributes, and wait for the last to end."""
+    # buck2 makes one target for each set of attributes, and remembers it.
+    promise = actions.anon_targets([(attempt_rule, attrs) for attrs in attempts]).promise
+    infos = [providers[AttemptInfo] for providers in ctx.resolve(actions, promise)]
+    asked = ctx.lazy.join_all([ctx.lazy.resolve_dynamic_value(info.asked) for info in infos]).resolve()
+    return [
+        (info.draft, resolved.providers[AskedInfo].paths)
+        for info, resolved in zip(infos, asked)
+    ]
+
+def _main(ctx):
+    actions = ctx.bxl_actions().actions
+    done = {}
+    needs = {}  # for each unfinished path, what it asked for
+    redos = {}
+
+    def want(path):
+        if path not in done and path not in needs:
+            file, redo = _find(ctx, path)
+            if file:
+                done[path] = file
+            else:
+                needs[path] = []
+                redos[path] = redo
+
+    for path in ctx.cli_args.path:
+        want(path)
+    for _ in range(MAX_ROUNDS):
+        paths = ready(needs, done)
+        if not paths:
+            break
+        results = _attempt_all(ctx, actions, [
+            {"given": {dep: done[dep] for dep in needs[path]}, "path": path, "redo": redos[path]}
+            for path in paths
+        ])
+        for path, (draft, asked) in zip(paths, results):
+            if asked:
+                needs[path] += asked
+            else:
+                done[path] = draft
+                needs.pop(path)
+        for _, asked in results:
+            for dep in asked:
+                want(dep)
+    if needs:
+        fail("still asking after {} rounds: {}".format(MAX_ROUNDS, ", ".join(needs)))
+    for out in ctx.output.ensure_multiple([done[path] for path in ctx.cli_args.path]):
+        ctx.output.print(out.abs_path())
+
+main = bxl_main(
+    impl = _main,
+    cli_args = {"path": cli_args.list(cli_args.string())},
+)

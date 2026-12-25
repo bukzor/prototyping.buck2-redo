@@ -155,8 +155,8 @@ most attempts. It is left out because it can report a cycle that is gone: when `
   whole package: see [`implied-targets`][implied-targets].
 - `default.do` scripts are refused. Only a request could say which files such a script
   would make. A dynamic action can declare them that late, but two scripts here could
-  not share one build of the same file. A patched buck2 allows it: see
-  [`found-outputs`][found-outputs].
+  not share one build of the same file. [`default-scripts`][default-scripts] shows two
+  ways around that, and [`found-outputs`][found-outputs] a patch to buck2 that allows it.
 - A script can ask for about 120 built files one at a time. Then the build fails with
   "Filename too long", because buck2 puts each attempt in a longer path. 100 worked, and
   135 failed. Asking for several at once counts as one.
@@ -192,6 +192,7 @@ cat "$(bin/buck2 build '//guide:redo[guide.md]' --show-full-simple-output)"
 bin/buck2 log what-ran
 ```
 
+[default-scripts]: ../default-scripts/README.md
 [found-outputs]: ../found-outputs/README.md
 [blocking-deps]: ../blocking-deps/README.md
 [dep-files]: https://buck2.build/docs/rule_authors/dep_files/

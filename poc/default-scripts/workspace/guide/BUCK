@@ -1,0 +1,16 @@
+load("//:redo.bzl", "pick", "redo")
+
+redo(
+    name = "redo",
+    srcs = glob(["**"], exclude = ["BUCK"]),
+    goals = ["guide.md", "summary.md"],
+    visibility = ["PUBLIC"],
+)
+
+# An ordinary target for one of the files that the scripts asked for.
+pick(
+    name = "deploy-help",
+    output = "deploy.txt",
+    redo = ":redo",
+    visibility = ["PUBLIC"],
+)

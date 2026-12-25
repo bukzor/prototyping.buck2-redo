@@ -8,7 +8,7 @@ An anonymous target is made by a rule while it runs, and is built once however m
 rules ask for the same one. A dynamic action may not make them: `assert_no_promises`
 in `app/buck2_dynamic_actions/src/deferred.rs` refuses.
 
-**A prototype works.** Its demo runs `default.do` scripts for ordinary targets, with one
+**[A prototype][found-outputs] works.** It runs `default.do` scripts for ordinary targets, with one
 build of `foo.o` shared across packages. All that was missing was a place to wait after the
 function returns, as rules have. It is two commits, of about 90 and 40 changed lines:
 
@@ -35,5 +35,6 @@ function returns, as rules have. It is two commits, of about 90 and 40 changed l
 **Before sending:** run upstream's own tests, compare speed and memory with stock, and
 ask on #290 first.
 
+[found-outputs]: ../../../poc/found-outputs/README.md
 [290]: https://github.com/meta/buck2/issues/290
 [615]: https://github.com/meta/buck2/issues/615

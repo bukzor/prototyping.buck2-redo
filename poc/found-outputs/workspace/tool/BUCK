@@ -1,0 +1,12 @@
+load("//:redo.bzl", "redo", "redo_files")
+
+redo_files(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUCK"]),
+    deps = ["//lib:files"],
+)
+
+redo(
+    name = "tool",
+    files = ":files",
+)

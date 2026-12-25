@@ -89,7 +89,7 @@ buck2 does not merge identical actions of different targets: their output paths 
 | Rounds inside one target | all in that target | yes, if a script there asked for it | each round waits for its slowest script |
 | Rounds in a BXL script | all, in any package | no | the same, and queries see nothing |
 | Each builds its own copy | nobody | yes | repeated work |
-| **Anonymous targets made by dynamic actions** | **all, in any package** | **yes** | **a patched buck2** |
+| **Anonymous targets made by dynamic actions**: [found-outputs][found-outputs] | **all, in any package** | **yes** | **a patched buck2** |
 
 An anonymous target is made on demand, and known by its rule and attributes, so all who
 ask for the same one share it. Rules can make them, but dynamic actions may not: see
@@ -102,6 +102,7 @@ buck2 hangs, and so did the command after it.
 [implied-targets]: ../../poc/implied-targets/README.md
 [redo-scripts]: ../../poc/redo-scripts/README.md
 [found-deps]: ../../poc/found-deps/README.md
+[found-outputs]: ../../poc/found-outputs/README.md
 [bxl-deps]: ../../poc/bxl-deps/README.md
 [blocking-deps]: ../../poc/blocking-deps/README.md
 [preferences]: preferences.md

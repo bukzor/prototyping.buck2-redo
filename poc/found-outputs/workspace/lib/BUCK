@@ -1,0 +1,7 @@
+load("//:redo.bzl", "redo_files")
+
+redo_files(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUCK"]),
+    visibility = ["PUBLIC"],
+)

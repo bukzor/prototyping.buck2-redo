@@ -51,6 +51,12 @@ content. Declare it with `has_content_based_path = False` to find it again.
 - A dynamic action can create another, so a rule can rerun a script with more
   inputs until it asks for nothing more. See [redo-scripts][redo-scripts].
 
+## Dep files
+
+- buck2 strips each line, and ignores one that matches no tagged input. A change
+  to that input is then missed.
+- `buck2 log what-ran` lists actions that a dep file let it skip, as `dep_file`.
+
 ## BXL
 
 - In `bxl.dynamic_actions`, `analysis()` gives any target's outputs. Using them

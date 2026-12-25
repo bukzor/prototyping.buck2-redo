@@ -16,7 +16,7 @@ build uses some of them. So the thing to improve is the cost of declaring the bo
 |---|---|---|
 | [dynamic-deps][dynamic-deps] | a list of targets | every candidate is listed, for every page |
 | [implied-targets][implied-targets] | a glob, and a list of other packages | queries see packages, not pages; packages may not form a cycle |
-| [redo-scripts][redo-scripts] | a glob, and a list of other packages | as implied-targets; scripts must be safe to rerun |
+| [redo-scripts][redo-scripts] | a glob, and a list of other packages | as implied-targets; scripts must be safe to rerun; adding a file reruns the package's scripts |
 | [found-deps][found-deps] | patterns, such as `//ship/...` | a patched buck2 |
 | [bxl-deps][bxl-deps] | none, and no target to query | no target can use the result |
 | [blocking-deps][blocking-deps] | none | queries miss the dependencies |

@@ -153,8 +153,12 @@ most attempts. It is left out because it can report a cycle that is gone: when `
 
 - Packages may not use each other in a cycle, and other limits of targets that hold a
   whole package: see [`implied-targets`][implied-targets].
-- `default.do` scripts are refused: buck2 must know a target's outputs before it runs
-  anything, and only a request could say which ones such a script would make.
+- `default.do` scripts are refused. Only a request could say which files such a script
+  would make. A dynamic action can declare them that late, but two scripts here could
+  not share one build of the same file.
+- A script can ask for about 120 built files one at a time. Then the build fails with
+  "Filename too long", because buck2 puts each attempt in a longer path. 100 worked, and
+  135 failed. Asking for several at once counts as one.
 - A target is one file, not a directory.
 - A script that writes nothing makes an empty file, where redo makes none. buck2 needs an
   output, and failing would break scripts such as `all.do`, which only ask for others.
